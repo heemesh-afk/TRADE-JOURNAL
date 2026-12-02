@@ -3,7 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Silver Bullet // Execution & Payout Terminal v5.4</title>
+    <meta name="theme-color" content="#030308">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>TRADE JOURNAL // Execution & Payout Terminal v5.5</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
     <script src="https://unpkg.com/lucide@latest"></script>
@@ -30,7 +32,6 @@
             background-attachment: fixed;
             color: #f4f4f5;
         }
-        /* Pure-CSS Cosmic Starfield (Zero CPU/GPU lag) */
         .space-stars {
             position: fixed;
             inset: 0;
@@ -54,9 +55,7 @@
             border: 1px solid rgba(129, 140, 248, 0.18);
             box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
         }
-        .glass-card:hover {
-            border-color: rgba(129, 140, 248, 0.30);
-        }
+        .glass-card:hover { border-color: rgba(129, 140, 248, 0.30); }
         .mono { font-family: 'JetBrains Mono', monospace; }
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: #030308; }
@@ -67,7 +66,53 @@
 <body class="min-h-screen flex flex-col selection:bg-indigo-500 selection:text-white relative">
     <div class="space-stars"></div>
 
-    <!-- ADD DEPOSIT / TOP-UP MODAL (FOR LIVE ACCOUNTS) -->
+    <!-- CLOUD SYNC MODAL -->
+    <div id="cloudSyncModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-card w-full max-w-md rounded-2xl p-6 border border-indigo-500/35 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
+                <h3 class="text-base font-extrabold text-white flex items-center gap-2">
+                    <i data-lucide="cloud" class="w-5 h-5 text-indigo-400"></i> Cloud Sync (Laptop ↔ Android)
+                </h3>
+                <button onclick="closeCloudSyncModal()" class="text-zinc-400 hover:text-white p-1">✖</button>
+            </div>
+            <div class="bg-zinc-900/80 p-3.5 rounded-xl border border-zinc-800 space-y-1 text-xs">
+                <div class="flex justify-between">
+                    <span class="text-zinc-400">Connection Status:</span>
+                    <span id="modalSyncStatusText" class="mono font-bold text-amber-400">Not Configured</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-zinc-400">Last Cloud Sync:</span>
+                    <span id="modalLastSyncTime" class="mono text-zinc-300">Never</span>
+                </div>
+            </div>
+            <div>
+                <label class="block text-[11px] font-bold uppercase text-zinc-300 mb-1.5">GitHub Gist ID</label>
+                <input type="text" id="syncGistIdInput" placeholder="e.g. a1b2c3d4e5f67890..." class="mono w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500">
+            </div>
+            <div>
+                <label class="block text-[11px] font-bold uppercase text-zinc-300 mb-1.5">GitHub Personal Access Token (gist scope)</label>
+                <input type="password" id="syncTokenInput" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" class="mono w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500">
+                <span class="text-[10px] text-zinc-500 mt-1 block">Keys sirf tumhare browser mein save rehti hain. Har save par auto-sync hoga.</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2 pt-1">
+                <button onclick="pullFromCloud(true)" class="py-2.5 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-emerald-400 border border-emerald-500/20 transition flex items-center justify-center gap-1.5">
+                    <i data-lucide="cloud-download" class="w-4 h-4"></i> Pull from Cloud
+                </button>
+                <button onclick="pushToCloud(true)" class="py-2.5 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-indigo-300 border border-indigo-500/20 transition flex items-center justify-center gap-1.5">
+                    <i data-lucide="cloud-upload" class="w-4 h-4"></i> Push to Cloud
+                </button>
+            </div>
+            <div class="flex justify-between items-center pt-3 border-t border-zinc-800">
+                <button onclick="disconnectCloudSync()" class="text-[11px] font-bold text-red-400 hover:text-red-300">Disconnect</button>
+                <div class="flex gap-2">
+                    <button onclick="closeCloudSyncModal()" class="px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-zinc-300 transition">Cancel</button>
+                    <button onclick="saveCloudSyncConfig()" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-xs transition shadow-lg shadow-indigo-600/25">Save & Sync</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ADD / EDIT DEPOSIT MODAL -->
     <div id="depositModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="glass-card w-full max-w-md rounded-2xl p-6 border border-blue-500/30 shadow-2xl space-y-4">
             <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
@@ -76,14 +121,11 @@
                 </h3>
                 <button onclick="closeDepositModal()" class="text-zinc-400 hover:text-white p-1">✖</button>
             </div>
-
             <input type="hidden" id="editingDepositId" value="">
-
             <div class="bg-zinc-900/80 p-3.5 rounded-xl border border-zinc-800 space-y-1.5 text-xs">
                 <div class="flex justify-between text-zinc-400"><span>Current Initial Capital:</span> <span id="modalCurrentCapital" class="mono font-bold text-white">$0.00</span></div>
                 <div class="flex justify-between text-zinc-400"><span>Net Trading PnL (Untouched):</span> <span id="modalCurrentTradingPnl" class="mono font-bold text-emerald-400">$0.00</span></div>
             </div>
-
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                     <label class="block text-[11px] font-bold uppercase text-zinc-300 mb-1.5">Deposit Date</label>
@@ -95,12 +137,10 @@
                 </div>
             </div>
             <span class="text-[10px] text-zinc-500 block">Ye amount tumhare base capital mein add hogi. Net profit/loss affect nahi hoga!</span>
-
             <div>
                 <label class="block text-[11px] font-bold uppercase text-zinc-300 mb-1.5">Deposit Note (Optional)</label>
                 <input type="text" id="depositInputNote" placeholder="e.g. Re-deposit / Top-up" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-blue-500">
             </div>
-
             <div class="flex justify-end gap-3 pt-3 border-t border-zinc-800">
                 <button onclick="closeDepositModal()" class="px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-zinc-300 transition">Cancel</button>
                 <button onclick="confirmDepositExecution()" id="depositSubmitBtn" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-xs transition shadow-lg shadow-blue-500/20">Add to Balance</button>
@@ -117,14 +157,11 @@
                 </h3>
                 <button onclick="closePayoutModal()" class="text-zinc-400 hover:text-white p-1">✖</button>
             </div>
-
             <input type="hidden" id="editingPayoutId" value="">
-
             <div class="bg-zinc-900/80 p-3.5 rounded-xl border border-zinc-800 space-y-1.5 text-xs">
                 <div class="flex justify-between text-zinc-400"><span id="modalAvailLabel">Max Withdrawable:</span> <span id="modalAvailProfit" class="mono font-bold text-emerald-400">$0.00</span></div>
                 <div class="flex justify-between text-zinc-400"><span>Current Account Balance:</span> <span id="modalCurrentBal" class="mono font-bold text-white">$0.00</span></div>
             </div>
-
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                     <label class="block text-[11px] font-bold uppercase text-zinc-300 mb-1.5">Withdrawal Date</label>
@@ -136,12 +173,10 @@
                 </div>
             </div>
             <span id="modalHelperHint" class="text-[10px] text-zinc-500 block">Withdrawn amount balance se deduct hoga.</span>
-
             <div>
                 <label class="block text-[11px] font-bold uppercase text-zinc-300 mb-1.5">Note / Reference (Optional)</label>
                 <input type="text" id="payoutInputNote" placeholder="e.g. Bank / Rise / Crypto Withdrawal" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500">
             </div>
-
             <div class="flex justify-end gap-3 pt-3 border-t border-zinc-800">
                 <button onclick="closePayoutModal()" class="px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-zinc-300 transition">Cancel</button>
                 <button onclick="confirmPayoutExecution()" id="payoutSubmitBtn" class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-extrabold text-xs transition shadow-lg shadow-emerald-500/20">Confirm Withdrawal</button>
@@ -158,9 +193,7 @@
                 </h3>
                 <button onclick="closeEditModal()" class="text-zinc-400 hover:text-white p-1">✖</button>
             </div>
-
             <input type="hidden" id="editAccId">
-
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                     <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1">Account Name</label>
@@ -175,7 +208,6 @@
                     </select>
                 </div>
             </div>
-
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                     <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1">Account Stage / Type</label>
@@ -190,7 +222,6 @@
                     </select>
                 </div>
             </div>
-
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                     <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1">Starting Size ($)</label>
@@ -201,7 +232,6 @@
                     <input type="number" step="0.01" id="editAccTarget" class="mono w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-indigo-500">
                 </div>
             </div>
-
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                     <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1">Target Days</label>
@@ -212,7 +242,6 @@
                     <input type="number" step="0.01" id="editAccLot" class="mono w-full bg-zinc-900 border border-indigo-500/50 rounded-xl px-3.5 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-indigo-500">
                 </div>
             </div>
-
             <div class="flex justify-end gap-3 pt-3 border-t border-zinc-800">
                 <button onclick="closeEditModal()" class="px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-zinc-300 transition">Cancel</button>
                 <button onclick="saveEditedAccount()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white shadow-lg shadow-indigo-600/25 transition">Save Changes</button>
@@ -223,21 +252,17 @@
     <!-- TOP BAR -->
     <header class="sticky top-0 z-40 border-b border-indigo-500/20 bg-[#05050d]/85 backdrop-blur-xl px-6 py-3">
         <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
-            
             <div class="flex items-center gap-4">
                 <div class="flex items-center gap-2.5">
                     <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center shadow-lg shadow-indigo-500/30">
-                        <i data-lucide="crosshair" class="w-5 h-5 text-white"></i>
+                        <i data-lucide="candlestick-chart" class="w-5 h-5 text-white"></i>
                     </div>
                     <div>
-                        <span class="font-extrabold tracking-tight text-base text-white">SILVER BULLET</span>
-                        <span class="block text-[10px] font-mono uppercase tracking-widest text-indigo-300/70">Terminal v5.4 // Cosmic</span>
+                        <span class="font-extrabold tracking-tight text-base text-white">TRADE JOURNAL</span>
+                        <span class="block text-[10px] font-mono uppercase tracking-widest text-indigo-300/70">Execution Terminal v5.5</span>
                     </div>
                 </div>
-
                 <div class="h-6 w-[1px] bg-indigo-500/20 hidden sm:block"></div>
-
-                <!-- Account Badge -->
                 <div class="flex items-center gap-1.5">
                     <div onclick="switchTab('accounts')" class="cursor-pointer group flex items-center gap-2.5 bg-zinc-900/90 hover:bg-zinc-800/90 border border-indigo-500/25 px-3.5 py-1.5 rounded-xl transition">
                         <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
@@ -259,9 +284,18 @@
                 </div>
             </div>
 
-            <!-- RIGHT CONTROLS -->
-            <div class="flex items-center gap-4">
-                <div class="hidden lg:flex items-center gap-3 bg-zinc-900/90 border border-indigo-500/20 px-3.5 py-2 rounded-2xl shadow-inner">
+            <div class="flex items-center gap-3 flex-wrap">
+                <div class="flex items-center gap-1 bg-zinc-900/90 border border-indigo-500/25 px-2.5 py-1.5 rounded-2xl">
+                    <button onclick="openCloudSyncModal()" title="Configure Cloud Sync" class="flex items-center gap-1.5 text-xs font-bold px-2 py-1 rounded-lg hover:bg-zinc-800 transition">
+                        <span id="cloudSyncDot" class="w-2 h-2 rounded-full bg-zinc-500"></span>
+                        <span id="cloudSyncLabel" class="text-[11px] font-mono text-zinc-300">Cloud Off</span>
+                    </button>
+                    <button onclick="manualSyncNow()" title="Sync Now" class="p-1.5 rounded-lg text-indigo-300 hover:text-white hover:bg-zinc-800 transition">
+                        <i data-lucide="refresh-cw" id="cloudSyncSpinner" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+
+                <div class="hidden xl:flex items-center gap-3 bg-zinc-900/90 border border-indigo-500/20 px-3.5 py-2 rounded-2xl shadow-inner">
                     <div class="text-right">
                         <div class="flex items-center justify-end gap-1.5">
                             <span id="seasonShiftTag" class="text-[9px] font-mono px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 font-bold">WINTER +1H</span>
@@ -285,12 +319,10 @@
                             <option value="7200" class="bg-zinc-900">2 Hours</option>
                         </select>
                     </div>
-
                     <div class="text-center px-1">
                         <div class="text-[9px] uppercase tracking-widest text-zinc-500 font-bold" id="timerStatusLabel">TIME LEFT</div>
                         <div id="timerDisplay" class="mono text-lg font-extrabold tracking-tight text-emerald-400">03:00:00</div>
                     </div>
-
                     <div class="flex items-center gap-1">
                         <button id="btnTimerToggle" onclick="toggleTimer()" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500 hover:text-zinc-950 transition flex items-center gap-1">
                             <i data-lucide="play" class="w-3.5 h-3.5"></i> <span id="btnTimerText">Start</span>
@@ -301,14 +333,11 @@
                     </div>
                 </div>
             </div>
-
         </div>
     </header>
 
     <!-- MAIN WRAPPER -->
     <div class="relative z-10 flex-1 max-w-7xl w-full mx-auto px-6 py-6 flex flex-col md:flex-row gap-6">
-        
-        <!-- SIDEBAR -->
         <aside class="w-full md:w-60 shrink-0 flex flex-col justify-between gap-4">
             <nav class="space-y-1.5">
                 <button onclick="switchTab('terminal')" id="nav-terminal" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition bg-indigo-600 text-white shadow-lg shadow-indigo-600/25">
@@ -334,9 +363,7 @@
             </nav>
 
             <div class="space-y-4">
-                <div id="sidebarKillzonesCard" class="glass-card p-4 rounded-2xl space-y-1.5 text-xs">
-                </div>
-
+                <div id="sidebarKillzonesCard" class="glass-card p-4 rounded-2xl space-y-1.5 text-xs"></div>
                 <div class="glass-card p-4 rounded-2xl space-y-1.5 text-[11px] text-zinc-400 leading-snug">
                     <div class="font-bold text-amber-400 uppercase flex items-center gap-1.5 mb-1">
                         <i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i> Iron Discipline
@@ -345,7 +372,6 @@
                     <div>• <b class="text-zinc-200">Max 2 Trades:</b> Win ho ya loss, terminal band.</div>
                     <div>• <b class="text-zinc-200">No Setup = $0:</b> Capital protection is a win!</div>
                 </div>
-
                 <div class="glass-card p-3 rounded-2xl flex items-center justify-between gap-2">
                     <button onclick="exportBackup()" class="flex-1 py-2 px-3 rounded-xl bg-zinc-900/90 hover:bg-zinc-800 border border-indigo-500/20 text-xs font-semibold text-zinc-200 transition flex items-center justify-center gap-1.5">
                         <i data-lucide="download" class="w-3.5 h-3.5"></i> Backup
@@ -363,7 +389,6 @@
 
             <!-- TAB 1: TERMINAL DESK -->
             <div id="view-terminal" class="tab-content space-y-6">
-                
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     <div class="glass-card p-5 rounded-2xl">
                         <div class="text-xs font-semibold text-zinc-400 uppercase tracking-wider flex justify-between">
@@ -407,7 +432,7 @@
                     </div>
                 </div>
 
-                <!-- 🛡️ DUAL DRAWDOWN GUARDS (AUTO-HIDDEN ON PERSONAL LIVE ACCOUNTS) -->
+                <!-- DUAL DRAWDOWN GUARDS -->
                 <div id="drawdownDefenseSection" class="glass-card p-5 rounded-2xl space-y-4">
                     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-indigo-500/15 pb-3">
                         <div class="flex items-center gap-2">
@@ -482,7 +507,6 @@
                             </button>
                         </div>
 
-                        <!-- SOFT WARNING BANNER (NON-BLOCKING) -->
                         <div id="dailyLockoutBanner" class="hidden p-3.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 text-xs font-bold flex items-center gap-3">
                             <i data-lucide="alert-triangle" class="w-5 h-5 shrink-0 text-amber-400"></i>
                             <div>
@@ -519,8 +543,7 @@
                                         <label class="block text-[10px] font-bold uppercase text-zinc-400">Execution Window</label>
                                         <span id="sessionLiveSyncTag" class="text-[9px] font-mono font-bold text-emerald-400">⚡ Auto-Synced</span>
                                     </div>
-                                    <select id="tSession" onchange="userManuallyChangedSession()" class="w-full bg-zinc-900/90 border border-zinc-800 rounded-xl px-2.5 py-2.5 text-xs font-semibold text-white focus:outline-none focus:border-indigo-500">
-                                    </select>
+                                    <select id="tSession" onchange="userManuallyChangedSession()" class="w-full bg-zinc-900/90 border border-zinc-800 rounded-xl px-2.5 py-2.5 text-xs font-semibold text-white focus:outline-none focus:border-indigo-500"></select>
                                 </div>
                             </div>
 
@@ -618,7 +641,7 @@
                             </div>
                         </div>
 
-                        <!-- 🗓️ DISCIPLINE MAP -->
+                        <!-- DISCIPLINE MAP -->
                         <div class="glass-card p-6 rounded-2xl">
                             <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
                                 <div class="flex flex-wrap items-center gap-3">
@@ -658,8 +681,6 @@
 
             <!-- TAB 2: STATISTICAL ANALYSIS DESK -->
             <div id="view-analytics" class="tab-content hidden space-y-6">
-                
-                <!-- FILTER & DATE RANGE CONTROL BAR -->
                 <div class="glass-card p-6 rounded-2xl border-l-4 border-l-indigo-500 space-y-4">
                     <div class="flex flex-wrap items-center justify-between gap-4">
                         <div>
@@ -671,8 +692,6 @@
                                 <i data-lucide="bar-chart-3" class="w-5 h-5 text-indigo-400"></i> Statistical Analysis Engine
                             </h2>
                         </div>
-
-                        <!-- Quick Mode Pills -->
                         <div class="flex flex-wrap items-center gap-1.5 bg-zinc-950/90 p-1.5 rounded-xl border border-indigo-500/25">
                             <button type="button" onclick="setStatMode('daily')" id="stat-btn-daily" class="stat-mode-btn px-3 py-1.5 rounded-lg text-xs font-bold text-zinc-400 hover:text-white transition">Daily (Specific Date)</button>
                             <button type="button" onclick="setStatMode('weekly')" id="stat-btn-weekly" class="stat-mode-btn px-3 py-1.5 rounded-lg text-xs font-bold text-zinc-400 hover:text-white transition">This Week</button>
@@ -682,7 +701,6 @@
                         </div>
                     </div>
 
-                    <!-- Dynamic Date Pickers based on selected mode -->
                     <div id="statDateControls" class="hidden pt-3 border-t border-indigo-500/15 flex flex-wrap items-center gap-4">
                         <div id="statSingleDateBox" class="flex items-center gap-2">
                             <label class="text-[11px] font-bold uppercase text-zinc-400">Anchor Date:</label>
@@ -701,7 +719,6 @@
                     </div>
                 </div>
 
-                <!-- PRIMARY STATISTICAL KPIs (6 CARDS) -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                     <div class="glass-card p-5 rounded-2xl">
                         <div class="text-xs font-semibold text-zinc-400 uppercase tracking-wider flex justify-between">
@@ -768,25 +785,19 @@
                     </div>
                 </div>
 
-                <!-- BREAKDOWN TABLES: BY PAIR, BY SESSION, BY TAG -->
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    <!-- Breakdown by Pair -->
                     <div class="glass-card p-5 rounded-2xl space-y-3">
                         <h3 class="text-xs font-extrabold uppercase tracking-wider text-white flex items-center gap-2 border-b border-indigo-500/15 pb-2.5">
                             <i data-lucide="candlestick-chart" class="w-4 h-4 text-indigo-400"></i> Performance by Pair
                         </h3>
                         <div id="statPairBreakdown" class="space-y-2.5 text-xs"></div>
                     </div>
-
-                    <!-- Breakdown by ICT Session / Window -->
                     <div class="glass-card p-5 rounded-2xl space-y-3">
                         <h3 class="text-xs font-extrabold uppercase tracking-wider text-white flex items-center gap-2 border-b border-indigo-500/15 pb-2.5">
                             <i data-lucide="clock" class="w-4 h-4 text-emerald-400"></i> Performance by Session
                         </h3>
                         <div id="statSessionBreakdown" class="space-y-2.5 text-xs"></div>
                     </div>
-
-                    <!-- Breakdown by Execution Tag -->
                     <div class="glass-card p-5 rounded-2xl space-y-3">
                         <h3 class="text-xs font-extrabold uppercase tracking-wider text-white flex items-center gap-2 border-b border-indigo-500/15 pb-2.5">
                             <i data-lucide="tag" class="w-4 h-4 text-amber-400"></i> Performance by Tag
@@ -794,12 +805,10 @@
                         <div id="statTagBreakdown" class="space-y-2.5 text-xs"></div>
                     </div>
                 </div>
-
             </div>
 
             <!-- TAB 3: PAYOUT & WITHDRAWALS DESK -->
             <div id="view-payouts" class="tab-content hidden space-y-6">
-                
                 <div class="glass-card p-6 rounded-2xl border-l-4 border-l-emerald-500 flex flex-wrap items-center justify-between gap-4">
                     <div>
                         <div class="flex items-center gap-2">
@@ -812,8 +821,7 @@
                     </div>
 
                     <div class="flex items-center gap-2.5">
-                        <select id="payoutDeskAccountSelector" onchange="switchPayoutDeskAccount(this.value)" class="bg-zinc-900 border border-zinc-700 text-white font-bold text-xs px-3.5 py-2.5 rounded-xl focus:outline-none focus:border-emerald-500 cursor-pointer">
-                        </select>
+                        <select id="payoutDeskAccountSelector" onchange="switchPayoutDeskAccount(this.value)" class="bg-zinc-900 border border-zinc-700 text-white font-bold text-xs px-3.5 py-2.5 rounded-xl focus:outline-none focus:border-emerald-500 cursor-pointer"></select>
                         <button id="pdAddDepositBtn" onclick="openDepositModal()" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-xs transition shadow-lg shadow-blue-500/20 flex items-center gap-1.5">
                             <i data-lucide="plus-circle" class="w-4 h-4"></i> Add Capital Top-Up
                         </button>
@@ -944,7 +952,6 @@
                                 </table>
                             </div>
                         </div>
-
                     </div>
                 </div>
             </div>
@@ -1056,10 +1063,8 @@
                 </div>
             </div>
 
-            <!-- TAB 5: ORGANIZED ACCOUNT REGISTRY (LIVE / PASSED / FAILED) -->
+            <!-- TAB 5: ORGANIZED ACCOUNT REGISTRY -->
             <div id="view-accounts" class="tab-content hidden space-y-8">
-                
-                <!-- NEW ACCOUNT CREATION CARD -->
                 <div class="glass-card p-6 rounded-2xl">
                     <h2 class="text-base font-extrabold text-white flex items-center gap-2 mb-1">
                         <i data-lucide="plus-square" class="w-5 h-5 text-indigo-400"></i> Register New Account
@@ -1104,7 +1109,6 @@
                     </div>
                 </div>
 
-                <!-- SECTION 1: LIVE & ACTIVE WORKSPACES -->
                 <div class="space-y-3">
                     <div class="flex items-center justify-between border-b border-zinc-800 pb-2">
                         <h3 class="text-xs font-extrabold uppercase tracking-wider text-emerald-400 flex items-center gap-2">
@@ -1115,7 +1119,6 @@
                     <div id="accountsGridActive" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
                 </div>
 
-                <!-- SECTION 2: PASSED EVALUATIONS -->
                 <div class="space-y-3">
                     <div class="flex items-center justify-between border-b border-zinc-800 pb-2">
                         <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-400 flex items-center gap-2">
@@ -1126,7 +1129,6 @@
                     <div id="accountsGridPassed" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
                 </div>
 
-                <!-- SECTION 3: FAILED / BLOWN ARCHIVE -->
                 <div class="space-y-3">
                     <div class="flex items-center justify-between border-b border-zinc-800 pb-2">
                         <h3 class="text-xs font-extrabold uppercase tracking-wider text-red-400 flex items-center gap-2">
@@ -1136,7 +1138,6 @@
                     </div>
                     <div id="accountsGridFailed" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
                 </div>
-
             </div>
 
         </main>
@@ -1145,10 +1146,12 @@
     <!-- ENGINE SCRIPT -->
     <script>
         const UNIVERSAL_STORAGE_KEY = 'sb_prop_terminal_data';
+        const CLOUD_CONFIG_KEY = 'tj_github_gist_sync_cfg';
         let currentLedgerFilter = 'all';
         let currentStatMode = 'all';
         let timerInterval = null;
         let userOverrodeSession = false;
+        let cloudPushTimeout = null;
         
         let calCurrentYear = new Date().getFullYear();
         let calCurrentMonth = new Date().getMonth();
@@ -1171,7 +1174,190 @@
             ]
         };
 
-        // --- DATE PARSING HELPER (LOCAL SAFE YYYY-MM-DD) ---
+        // --- GITHUB GIST CLOUD SYNC ENGINE ---
+        function getCloudConfig() {
+            try {
+                const raw = localStorage.getItem(CLOUD_CONFIG_KEY);
+                return raw ? JSON.parse(raw) : { gistId: '', token: '', lastSync: '' };
+            } catch (e) {
+                return { gistId: '', token: '', lastSync: '' };
+            }
+        }
+
+        function setCloudConfig(cfg) {
+            localStorage.setItem(CLOUD_CONFIG_KEY, JSON.stringify(cfg));
+            updateCloudStatusUI();
+        }
+
+        function updateCloudStatusUI(syncState = 'idle', customText = null) {
+            const cfg = getCloudConfig();
+            const dot = document.getElementById('cloudSyncDot');
+            const label = document.getElementById('cloudSyncLabel');
+            const spinner = document.getElementById('cloudSyncSpinner');
+            const modalStatus = document.getElementById('modalSyncStatusText');
+            const modalLast = document.getElementById('modalLastSyncTime');
+
+            if (!cfg.gistId || !cfg.token) {
+                if (dot) dot.className = "w-2 h-2 rounded-full bg-zinc-500";
+                if (label) label.innerText = "Cloud Off";
+                if (spinner) spinner.classList.remove('animate-spin');
+                if (modalStatus) { modalStatus.innerText = "Not Configured"; modalStatus.className = "mono font-bold text-amber-400"; }
+                if (modalLast) modalLast.innerText = "Never";
+                return;
+            }
+
+            if (syncState === 'syncing') {
+                if (dot) dot.className = "w-2 h-2 rounded-full bg-amber-400 animate-ping";
+                if (label) label.innerText = customText || "Syncing...";
+                if (spinner) spinner.classList.add('animate-spin');
+            } else if (syncState === 'error') {
+                if (dot) dot.className = "w-2 h-2 rounded-full bg-red-500";
+                if (label) label.innerText = customText || "Sync Error";
+                if (spinner) spinner.classList.remove('animate-spin');
+                if (modalStatus) { modalStatus.innerText = "Error (Check Token/ID)"; modalStatus.className = "mono font-bold text-red-400"; }
+            } else {
+                if (dot) dot.className = "w-2 h-2 rounded-full bg-emerald-400";
+                if (label) label.innerText = customText || "Synced";
+                if (spinner) spinner.classList.remove('animate-spin');
+                if (modalStatus) { modalStatus.innerText = "Connected (Auto-Sync)"; modalStatus.className = "mono font-bold text-emerald-400"; }
+                if (modalLast) modalLast.innerText = cfg.lastSync || "Just now";
+            }
+        }
+
+        function openCloudSyncModal() {
+            const cfg = getCloudConfig();
+            document.getElementById('syncGistIdInput').value = cfg.gistId || '';
+            document.getElementById('syncTokenInput').value = cfg.token || '';
+            updateCloudStatusUI();
+            document.getElementById('cloudSyncModal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeCloudSyncModal() {
+            document.getElementById('cloudSyncModal').classList.add('hidden');
+        }
+
+        async function saveCloudSyncConfig() {
+            const gistId = document.getElementById('syncGistIdInput').value.trim();
+            const token = document.getElementById('syncTokenInput').value.trim();
+            if (!gistId || !token) return alert("Gist ID aur GitHub Token dono enter karo!");
+
+            setCloudConfig({ gistId, token, lastSync: '' });
+            closeCloudSyncModal();
+            await pullFromCloud(false, true);
+        }
+
+        function disconnectCloudSync() {
+            if (!confirm("Disconnect Cloud Sync on this device? Local data safe rahega.")) return;
+            localStorage.removeItem(CLOUD_CONFIG_KEY);
+            updateCloudStatusUI();
+            closeCloudSyncModal();
+        }
+
+        async function pushToCloud(showAlert = false) {
+            const cfg = getCloudConfig();
+            if (!cfg.gistId || !cfg.token) return;
+
+            updateCloudStatusUI('syncing', 'Pushing...');
+            try {
+                state.lastUpdatedAt = Date.now();
+                localStorage.setItem(UNIVERSAL_STORAGE_KEY, JSON.stringify(state));
+
+                const res = await fetch(`https://api.github.com/gists/${cfg.gistId}`, {
+                    method: 'PATCH',
+                    headers: {
+                        'Authorization': `Bearer ${cfg.token}`,
+                        'Accept': 'application/vnd.github+json',
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        files: {
+                            'sb_data.json': {
+                                content: JSON.stringify(state, null, 2)
+                            }
+                        }
+                    })
+                });
+
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const nowTime = getIstNow().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+                setCloudConfig({ ...cfg, lastSync: `Pushed ${nowTime} IST` });
+                updateCloudStatusUI('idle', 'Synced');
+                if (showAlert) alert("✅ Data successfully pushed to GitHub Cloud!");
+            } catch (err) {
+                console.error("Cloud Push Error:", err);
+                updateCloudStatusUI('error', 'Push Failed');
+                if (showAlert) alert("❌ Cloud Push failed! Check your Gist ID and Token permissions.");
+            }
+        }
+
+        async function pullFromCloud(showAlert = false, pushIfEmpty = false) {
+            const cfg = getCloudConfig();
+            if (!cfg.gistId || !cfg.token) return;
+
+            updateCloudStatusUI('syncing', 'Pulling...');
+            try {
+                const res = await fetch(`https://api.github.com/gists/${cfg.gistId}?t=${Date.now()}`, {
+                    headers: {
+                        'Authorization': `Bearer ${cfg.token}`,
+                        'Accept': 'application/vnd.github+json'
+                    }
+                });
+
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const gistData = await res.json();
+                const fileObj = gistData.files['sb_data.json'] || Object.values(gistData.files)[0];
+
+                if (fileObj && fileObj.content) {
+                    const remoteState = JSON.parse(fileObj.content);
+                    if (remoteState && remoteState.accounts && remoteState.accounts.length > 0) {
+                        state = remoteState;
+                        normalizeAccountsData();
+                        localStorage.setItem(UNIVERSAL_STORAGE_KEY, JSON.stringify(state));
+                        syncLoggerWithAccount();
+                        renderAll();
+                        lucide.createIcons();
+
+                        const nowTime = getIstNow().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+                        setCloudConfig({ ...cfg, lastSync: `Synced ${nowTime} IST` });
+                        updateCloudStatusUI('idle', 'Synced');
+                        if (showAlert) alert("✅ Latest data pulled from Cloud!");
+                        return;
+                    }
+                }
+
+                if (pushIfEmpty) {
+                    await pushToCloud(false);
+                } else {
+                    updateCloudStatusUI('idle', 'Synced');
+                    if (showAlert) alert("Cloud Gist is currently empty.");
+                }
+            } catch (err) {
+                console.error("Cloud Pull Error:", err);
+                updateCloudStatusUI('error', 'Pull Failed');
+                if (showAlert) alert("❌ Cloud Pull failed! Verify Gist ID & Token.");
+            }
+        }
+
+        function manualSyncNow() {
+            const cfg = getCloudConfig();
+            if (!cfg.gistId || !cfg.token) {
+                openCloudSyncModal();
+                return;
+            }
+            pullFromCloud(false, true);
+        }
+
+        function scheduleAutoCloudPush() {
+            const cfg = getCloudConfig();
+            if (!cfg.gistId || !cfg.token) return;
+            clearTimeout(cloudPushTimeout);
+            cloudPushTimeout = setTimeout(() => {
+                pushToCloud(false);
+            }, 1200);
+        }
+
+        // --- DATE HELPERS ---
         function parseLocalYmd(ymdStr) {
             const [y, m, d] = ymdStr.split('-').map(Number);
             return new Date(y, m - 1, d);
@@ -1184,20 +1370,15 @@
             return `${y}-${m}-${d}`;
         }
 
-        // Get Monday-to-Sunday bounds for any given YYYY-MM-DD date
         function getCalendarWeekBounds(ymdStr) {
             const d = parseLocalYmd(ymdStr);
-            const dayOfWeek = d.getDay(); // 0=Sun, 1=Mon ... 6=Sat
+            const dayOfWeek = d.getDay();
             const diffToMonday = (dayOfWeek === 0) ? -6 : (1 - dayOfWeek);
-            
             const weekStart = new Date(d);
             weekStart.setDate(d.getDate() + diffToMonday);
-            
             const weekEnd = new Date(weekStart);
             weekEnd.setDate(weekStart.getDate() + 6);
-
             const weekOfMonth = Math.ceil((d.getDate() + (new Date(d.getFullYear(), d.getMonth(), 1).getDay() || 7) - 1) / 7);
-
             return {
                 startStr: formatLocalYmd(weekStart),
                 endStr: formatLocalYmd(weekEnd),
@@ -1205,7 +1386,6 @@
             };
         }
 
-        // --- REAL IST TIME & FOREX SERVER DAY ENGINE ---
         function getIstNow() {
             const now = new Date();
             const istOffset = 5.5 * 60 * 60 * 1000;
@@ -1214,7 +1394,7 @@
         }
 
         function isWinterDelayActive(dateObj = getIstNow()) {
-            const m = dateObj.getMonth(); // 0=Jan ... 3=Apr ... 10=Nov, 11=Dec
+            const m = dateObj.getMonth();
             return (m >= 10 || m <= 3);
         }
 
@@ -1224,7 +1404,6 @@
             const resetMin = 30;
             const curMins = istDate.getHours() * 60 + istDate.getMinutes();
             const resetMins = resetHour * 60 + resetMin;
-
             const serverDate = new Date(istDate.getTime());
             if (curMins < resetMins) {
                 serverDate.setDate(serverDate.getDate() - 1);
@@ -1251,6 +1430,7 @@
 
         let state = {
             activeAccountId: 'acc_default',
+            lastUpdatedAt: Date.now(),
             timer: {
                 date: getRealTodayIso(),
                 limitSeconds: 10800,
@@ -1288,6 +1468,37 @@
                 } catch (e) {}
             }
             return state;
+        }
+
+        function normalizeAccountsData() {
+            const serverNow = getTradingServerDayObj();
+            const currentWeekKey = getWeekKey(serverNow);
+
+            state.accounts.forEach(a => {
+                if (!a.category) a.category = 'Prop Firm';
+                if (!a.subType) a.subType = 'Funded Master (Payout)';
+                if (!a.preferredLot) a.preferredLot = 0.10;
+                if (!a.payouts) a.payouts = [];
+                if (!a.deposits) a.deposits = [];
+                if (!a.weeklyGoal) a.weeklyGoal = 150;
+                if (!a.propSplit) a.propSplit = (a.category === 'Personal Live') ? 1.00 : 0.80;
+                if (!a.targetDays) a.targetDays = 5;
+
+                if (a.trades) {
+                    a.trades.forEach(t => {
+                        if (t.tag === 'Liquidated / Blown') t.tag = 'Liquidity Sweep';
+                    });
+                }
+
+                evaluateAccountStatus(a);
+
+                if (a.lastWeekKey !== currentWeekKey) {
+                    a.lastWeekKey = currentWeekKey;
+                    a.checkedDays = new Array(a.targetDays).fill(false);
+                } else if (!a.checkedDays || a.checkedDays.length !== a.targetDays) {
+                    a.checkedDays = new Array(a.targetDays).fill(false);
+                }
+            });
         }
 
         function updateSeasonalSessionUI() {
@@ -1397,12 +1608,10 @@
             if (acc.status === 'passed' || acc.status === 'failed') {
                 return acc.status;
             }
-
             if (isPropEval && acc.targetDollar > 0 && tradingPnl >= acc.targetDollar) {
                 acc.status = 'passed';
                 return 'passed';
             }
-
             if (acc.category === 'Prop Firm') {
                 const maxDrawdownFloor = -(acc.size * 0.06);
                 if (tradingPnl <= maxDrawdownFloor) {
@@ -1410,7 +1619,6 @@
                     return 'failed';
                 }
             }
-
             acc.status = 'active';
             return 'active';
         }
@@ -1430,34 +1638,7 @@
             updateSeasonalSessionUI();
             syncSubTypeOptions('new');
             state = loadOrCreateData();
-
-            const currentWeekKey = getWeekKey(serverNow);
-
-            state.accounts.forEach(a => {
-                if (!a.category) a.category = 'Prop Firm';
-                if (!a.subType) a.subType = 'Funded Master (Payout)';
-                if (!a.preferredLot) a.preferredLot = 0.10;
-                if (!a.payouts) a.payouts = [];
-                if (!a.deposits) a.deposits = [];
-                if (!a.weeklyGoal) a.weeklyGoal = 150;
-                if (!a.propSplit) a.propSplit = (a.category === 'Personal Live') ? 1.00 : 0.80;
-                if (!a.targetDays) a.targetDays = 5;
-
-                if (a.trades) {
-                    a.trades.forEach(t => {
-                        if (t.tag === 'Liquidated / Blown') t.tag = 'Liquidity Sweep';
-                    });
-                }
-
-                evaluateAccountStatus(a);
-
-                if (a.lastWeekKey !== currentWeekKey) {
-                    a.lastWeekKey = currentWeekKey;
-                    a.checkedDays = new Array(a.targetDays).fill(false);
-                } else if (!a.checkedDays || a.checkedDays.length !== a.targetDays) {
-                    a.checkedDays = new Array(a.targetDays).fill(false);
-                }
-            });
+            normalizeAccountsData();
 
             if (!state.timer || state.timer.date !== realToday) {
                 state.timer = { date: realToday, limitSeconds: 10800, elapsedSeconds: 0, isRunning: false };
@@ -1467,15 +1648,25 @@
 
             document.getElementById('timerLimitSelect').value = state.timer.limitSeconds;
             syncLoggerWithAccount();
-            saveState();
+            localStorage.setItem(UNIVERSAL_STORAGE_KEY, JSON.stringify(state));
             renderAll();
             updateTimerUI();
+            updateCloudStatusUI();
             startGatekeeperClock();
             lucide.createIcons();
+
+            const cfg = getCloudConfig();
+            if (cfg.gistId && cfg.token) {
+                pullFromCloud(false, false);
+            }
         });
 
-        function saveState() {
+        function saveState(triggerCloud = true) {
+            state.lastUpdatedAt = Date.now();
             localStorage.setItem(UNIVERSAL_STORAGE_KEY, JSON.stringify(state));
+            if (triggerCloud) {
+                scheduleAutoCloudPush();
+            }
         }
 
         function getActiveAccount() {
@@ -1487,7 +1678,7 @@
             return acc;
         }
 
-        // --- SESSION TIMER ENGINE ---
+        // --- SESSION TIMER ---
         function toggleTimer() {
             const remaining = state.timer.limitSeconds - state.timer.elapsedSeconds;
             if (remaining <= 0) return alert("Aaj ke server day ka session time limit khatam ho chuka hai bhai!");
@@ -1497,25 +1688,25 @@
                 timerInterval = setInterval(() => {
                     state.timer.elapsedSeconds++;
                     updateTimerUI();
-                    if (state.timer.elapsedSeconds % 5 === 0) saveState();
+                    if (state.timer.elapsedSeconds % 5 === 0) saveState(false);
                     if (state.timer.elapsedSeconds >= state.timer.limitSeconds) {
                         clearInterval(timerInterval);
                         state.timer.isRunning = false;
-                        saveState();
+                        saveState(false);
                         updateTimerUI();
                         alert("🚨 TIME UP! Aapke trading hours poore ho gaye hain.");
                     }
                 }, 1000);
             } else {
                 clearInterval(timerInterval);
-                saveState();
+                saveState(false);
             }
             updateTimerUI();
         }
 
         function changeTimerLimit(seconds) {
             state.timer.limitSeconds = parseInt(seconds);
-            saveState();
+            saveState(false);
             updateTimerUI();
         }
 
@@ -1524,7 +1715,7 @@
                 clearInterval(timerInterval);
                 state.timer.isRunning = false;
                 state.timer.elapsedSeconds = 0;
-                saveState();
+                saveState(false);
                 updateTimerUI();
             }
         }
@@ -1549,7 +1740,7 @@
             lucide.createIcons();
         }
 
-        // --- LIVE GATEKEEPER CLOCK & SEASON-AWARE SESSION AUTO-SYNC ---
+        // --- LIVE GATEKEEPER CLOCK ---
         function userManuallyChangedSession() {
             userOverrodeSession = true;
             const tag = document.getElementById('sessionLiveSyncTag');
@@ -1576,7 +1767,7 @@
                     state.timer = { date: currentServerDay, limitSeconds: state.timer.limitSeconds, elapsedSeconds: 0, isRunning: false };
                     clearInterval(timerInterval);
                     updateSeasonalSessionUI();
-                    saveState();
+                    saveState(false);
                     renderAll();
                 }
 
@@ -1886,7 +2077,7 @@
             }
         }
 
-        // --- CAPITAL TOP-UP / RE-DEPOSIT ENGINE (ADD, EDIT, DELETE + CUSTOM DATE) ---
+        // --- CAPITAL TOP-UP / RE-DEPOSIT ---
         function openDepositModal(editId = null) {
             const acc = getActiveAccount();
             const totalTradingPnl = acc.trades.reduce((s, t) => s + t.pnl, 0);
@@ -1954,7 +2145,6 @@
                 });
             }
 
-            // Sort deposits newest first
             acc.deposits.sort((a, b) => b.date.localeCompare(a.date));
 
             saveState();
@@ -1998,7 +2188,7 @@
             }
         }
 
-        // --- WITHDRAWAL / PAYOUT MODAL (ADD, EDIT, DELETE + CUSTOM DATE) ---
+        // --- WITHDRAWAL / PAYOUT MODAL ---
         function openPayoutModal(editId = null) {
             const acc = getActiveAccount();
             const totalTradingPnl = acc.trades.reduce((s, t) => s + t.pnl, 0);
@@ -2090,7 +2280,6 @@
                 });
             }
 
-            // Sort payouts newest first
             acc.payouts.sort((a, b) => b.date.localeCompare(a.date));
 
             saveState();
@@ -2132,7 +2321,7 @@
             renderAll();
         }
 
-        // --- 1-CLICK DISCIPLINE WIN ($0 LOGGER) ---
+        // --- DISCIPLINE WIN ---
         function logDisciplineWin() {
             const acc = getActiveAccount();
             const date = document.getElementById('tDate').value;
@@ -2350,7 +2539,6 @@
             renderTradeLedgerTable(getActiveAccount(), document.getElementById('tDate').value);
         }
 
-        // --- CALENDAR-ALIGNED FILTER ENGINE (EXACT WEEK & EXACT MONTH) ---
         function filterTradesByRange(trades, selectedDateStr) {
             if (currentLedgerFilter === 'all') return trades;
             const selectedDate = parseLocalYmd(selectedDateStr);
@@ -2609,7 +2797,6 @@
             document.getElementById('headerAccSubType').innerText = acc.subType || 'Funded Master';
             document.getElementById('kpiTypeTag').innerText = acc.subType || 'Funded Master';
 
-            // Hide Drawdown Defense on Personal Live accounts; Show on Prop Firm / Demo
             const ddSection = document.getElementById('drawdownDefenseSection');
             if (ddSection) {
                 if (isLiveAccount) ddSection.classList.add('hidden');
@@ -2865,7 +3052,7 @@
             }
         }
 
-        // --- ORGANIZED 3-SECTION WORKSPACE RENDERING ---
+        // --- ORGANIZED 3-SECTION WORKSPACE ---
         function renderAccountCardHtml(a) {
             const aTradingPnl = a.trades.reduce((s, t) => s + t.pnl, 0);
             const aPayouts = (a.payouts || []).reduce((s, p) => s + p.amount, 0);
@@ -2972,7 +3159,7 @@
             if (failedCount === 0) failedGrid.innerHTML = `<div class="col-span-full text-xs text-zinc-500 py-4">No failed or blown accounts. Keep it clean!</div>`;
         }
 
-        // --- MONTH SLIDER & CSV EXPORT ENGINE ---
+        // --- MONTH SLIDER & CSV EXPORT ---
         function changeCalMonth(offset) {
             calCurrentMonth += offset;
             if (calCurrentMonth < 0) {
@@ -3026,7 +3213,7 @@
             const encodedUri = encodeURI(csvContent);
             const link = document.createElement("a");
             link.setAttribute("href", encodedUri);
-            link.setAttribute("download", `Trades_Report_${y}_${String(m).padStart(2, '0')}_${acc.name.replace(/\s+/g, '_')}.csv`);
+            link.setAttribute("download", `Trade_Journal_${y}_${String(m).padStart(2, '0')}_${acc.name.replace(/\s+/g, '_')}.csv`);
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
@@ -3103,7 +3290,7 @@
             const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(state));
             const a = document.createElement('a');
             a.href = dataStr;
-            a.download = `Master_Terminal_Backup_${getRealTodayIso()}.json`;
+            a.download = `Trade_Journal_Backup_${getRealTodayIso()}.json`;
             a.click();
         }
 
@@ -3114,6 +3301,7 @@
             reader.onload = e => {
                 try {
                     state = JSON.parse(e.target.result);
+                    normalizeAccountsData();
                     saveState();
                     syncLoggerWithAccount();
                     renderAll();
