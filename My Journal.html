@@ -1,0 +1,3127 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Silver Bullet // Execution & Payout Terminal v5.4</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #030308;
+            background-image: 
+                radial-gradient(ellipse 80% 50% at 50% -15%, rgba(99, 102, 241, 0.24), transparent),
+                radial-gradient(ellipse 55% 45% at 92% 18%, rgba(139, 92, 246, 0.16), transparent),
+                radial-gradient(ellipse 50% 45% at 8% 85%, rgba(16, 185, 129, 0.09), transparent);
+            background-attachment: fixed;
+            color: #f4f4f5;
+        }
+        /* Pure-CSS Cosmic Starfield (Zero CPU/GPU lag) */
+        .space-stars {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            background-image: 
+                radial-gradient(1px 1px at 12% 18%, rgba(255,255,255,0.6) 50%, transparent 100%),
+                radial-gradient(1.5px 1.5px at 28% 64%, rgba(165,180,252,0.55) 50%, transparent 100%),
+                radial-gradient(1px 1px at 46% 24%, rgba(255,255,255,0.45) 50%, transparent 100%),
+                radial-gradient(1.5px 1.5px at 67% 42%, rgba(196,181,253,0.5) 50%, transparent 100%),
+                radial-gradient(1px 1px at 81% 14%, rgba(255,255,255,0.65) 50%, transparent 100%),
+                radial-gradient(1px 1px at 89% 76%, rgba(129,140,248,0.5) 50%, transparent 100%),
+                radial-gradient(1.5px 1.5px at 19% 88%, rgba(255,255,255,0.45) 50%, transparent 100%),
+                radial-gradient(1px 1px at 58% 82%, rgba(255,255,255,0.4) 50%, transparent 100%);
+            background-size: 550px 550px;
+        }
+        .glass-card {
+            background: rgba(13, 14, 26, 0.72);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(129, 140, 248, 0.18);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+        }
+        .glass-card:hover {
+            border-color: rgba(129, 140, 248, 0.30);
+        }
+        .mono { font-family: 'JetBrains Mono', monospace; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #030308; }
+        ::-webkit-scrollbar-thumb { background: #1e1b4b; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #3730a3; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-indigo-500 selection:text-white relative">
+    <div class="space-stars"></div>
+
+    <!-- ADD DEPOSIT / TOP-UP MODAL (FOR LIVE ACCOUNTS) -->
+    <div id="depositModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-card w-full max-w-md rounded-2xl p-6 border border-blue-500/30 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
+                <h3 class="text-base font-extrabold text-white flex items-center gap-2">
+                    <i data-lucide="wallet-cards" class="w-5 h-5 text-blue-400"></i> <span id="depositModalHeading">Add Capital / Re-Deposit</span>
+                </h3>
+                <button onclick="closeDepositModal()" class="text-zinc-400 hover:text-white p-1">✖</button>
+            </div>
+
+            <input type="hidden" id="editingDepositId" value="">
+
+            <div class="bg-zinc-900/80 p-3.5 rounded-xl border border-zinc-800 space-y-1.5 text-xs">
+                <div class="flex justify-between text-zinc-400"><span>Current Initial Capital:</span> <span id="modalCurrentCapital" class="mono font-bold text-white">$0.00</span></div>
+                <div class="flex justify-between text-zinc-400"><span>Net Trading PnL (Untouched):</span> <span id="modalCurrentTradingPnl" class="mono font-bold text-emerald-400">$0.00</span></div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-[11px] font-bold uppercase text-zinc-300 mb-1.5">Deposit Date</label>
+                    <input type="date" id="depositInputDate" class="mono w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-xs font-bold text-white focus:outline-none focus:border-blue-500">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold uppercase text-zinc-300 mb-1.5">Deposit Amount ($)</label>
+                    <input type="number" step="0.01" id="depositInputAmount" placeholder="e.g. 500" class="mono w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3.5 py-2 text-base font-extrabold text-white focus:outline-none focus:border-blue-500">
+                </div>
+            </div>
+            <span class="text-[10px] text-zinc-500 block">Ye amount tumhare base capital mein add hogi. Net profit/loss affect nahi hoga!</span>
+
+            <div>
+                <label class="block text-[11px] font-bold uppercase text-zinc-300 mb-1.5">Deposit Note (Optional)</label>
+                <input type="text" id="depositInputNote" placeholder="e.g. Re-deposit / Top-up" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-blue-500">
+            </div>
+
+            <div class="flex justify-end gap-3 pt-3 border-t border-zinc-800">
+                <button onclick="closeDepositModal()" class="px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-zinc-300 transition">Cancel</button>
+                <button onclick="confirmDepositExecution()" id="depositSubmitBtn" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-xs transition shadow-lg shadow-blue-500/20">Add to Balance</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- LOG / EDIT PAYOUT / WITHDRAWAL MODAL -->
+    <div id="payoutModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-card w-full max-w-md rounded-2xl p-6 border border-emerald-500/30 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
+                <h3 class="text-base font-extrabold text-white flex items-center gap-2">
+                    <i data-lucide="arrow-down-circle" class="w-5 h-5 text-emerald-400"></i> <span id="modalTitleLabel">Request Payout / Withdrawal</span>
+                </h3>
+                <button onclick="closePayoutModal()" class="text-zinc-400 hover:text-white p-1">✖</button>
+            </div>
+
+            <input type="hidden" id="editingPayoutId" value="">
+
+            <div class="bg-zinc-900/80 p-3.5 rounded-xl border border-zinc-800 space-y-1.5 text-xs">
+                <div class="flex justify-between text-zinc-400"><span id="modalAvailLabel">Max Withdrawable:</span> <span id="modalAvailProfit" class="mono font-bold text-emerald-400">$0.00</span></div>
+                <div class="flex justify-between text-zinc-400"><span>Current Account Balance:</span> <span id="modalCurrentBal" class="mono font-bold text-white">$0.00</span></div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-[11px] font-bold uppercase text-zinc-300 mb-1.5">Withdrawal Date</label>
+                    <input type="date" id="payoutInputDate" class="mono w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-xs font-bold text-white focus:outline-none focus:border-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold uppercase text-zinc-300 mb-1.5" id="modalAmountLabel">Amount ($)</label>
+                    <input type="number" step="0.01" id="payoutInputAmount" placeholder="e.g. 111" class="mono w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3.5 py-2 text-base font-extrabold text-white focus:outline-none focus:border-emerald-500">
+                </div>
+            </div>
+            <span id="modalHelperHint" class="text-[10px] text-zinc-500 block">Withdrawn amount balance se deduct hoga.</span>
+
+            <div>
+                <label class="block text-[11px] font-bold uppercase text-zinc-300 mb-1.5">Note / Reference (Optional)</label>
+                <input type="text" id="payoutInputNote" placeholder="e.g. Bank / Rise / Crypto Withdrawal" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500">
+            </div>
+
+            <div class="flex justify-end gap-3 pt-3 border-t border-zinc-800">
+                <button onclick="closePayoutModal()" class="px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-zinc-300 transition">Cancel</button>
+                <button onclick="confirmPayoutExecution()" id="payoutSubmitBtn" class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-extrabold text-xs transition shadow-lg shadow-emerald-500/20">Confirm Withdrawal</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- EDIT ACCOUNT MODAL -->
+    <div id="editAccountModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-card w-full max-w-lg rounded-2xl p-6 border border-zinc-700 shadow-2xl space-y-5">
+            <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
+                <h3 class="text-base font-extrabold text-white flex items-center gap-2">
+                    <i data-lucide="settings" class="w-4 h-4 text-indigo-400"></i> Edit Account Details
+                </h3>
+                <button onclick="closeEditModal()" class="text-zinc-400 hover:text-white p-1">✖</button>
+            </div>
+
+            <input type="hidden" id="editAccId">
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1">Account Name</label>
+                    <input type="text" id="editAccName" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1">Category</label>
+                    <select id="editAccCategory" onchange="syncSubTypeOptions('edit')" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-white focus:outline-none focus:border-indigo-500">
+                        <option value="Prop Firm">Prop Firm / Funded</option>
+                        <option value="Personal Live">Personal Live Account</option>
+                        <option value="Demo">Demo / Practice</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1">Account Stage / Type</label>
+                    <select id="editAccSubType" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-white focus:outline-none focus:border-indigo-500"></select>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1">Workspace Status</label>
+                    <select id="editAccStatus" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-white focus:outline-none focus:border-indigo-500">
+                        <option value="active">🟢 Active / Live</option>
+                        <option value="passed">🏆 Passed Evaluation</option>
+                        <option value="failed">💀 Failed / Blown</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1">Starting Size ($)</label>
+                    <input type="number" step="0.01" id="editAccSize" class="mono w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1">Target ($)</label>
+                    <input type="number" step="0.01" id="editAccTarget" class="mono w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-indigo-500">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1">Target Days</label>
+                    <input type="number" id="editAccDays" class="mono w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold uppercase text-indigo-400 mb-1">Preferred Lot</label>
+                    <input type="number" step="0.01" id="editAccLot" class="mono w-full bg-zinc-900 border border-indigo-500/50 rounded-xl px-3.5 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-indigo-500">
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-3 pt-3 border-t border-zinc-800">
+                <button onclick="closeEditModal()" class="px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-zinc-300 transition">Cancel</button>
+                <button onclick="saveEditedAccount()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white shadow-lg shadow-indigo-600/25 transition">Save Changes</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOP BAR -->
+    <header class="sticky top-0 z-40 border-b border-indigo-500/20 bg-[#05050d]/85 backdrop-blur-xl px-6 py-3">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
+            
+            <div class="flex items-center gap-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center shadow-lg shadow-indigo-500/30">
+                        <i data-lucide="crosshair" class="w-5 h-5 text-white"></i>
+                    </div>
+                    <div>
+                        <span class="font-extrabold tracking-tight text-base text-white">SILVER BULLET</span>
+                        <span class="block text-[10px] font-mono uppercase tracking-widest text-indigo-300/70">Terminal v5.4 // Cosmic</span>
+                    </div>
+                </div>
+
+                <div class="h-6 w-[1px] bg-indigo-500/20 hidden sm:block"></div>
+
+                <!-- Account Badge -->
+                <div class="flex items-center gap-1.5">
+                    <div onclick="switchTab('accounts')" class="cursor-pointer group flex items-center gap-2.5 bg-zinc-900/90 hover:bg-zinc-800/90 border border-indigo-500/25 px-3.5 py-1.5 rounded-xl transition">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                        <div>
+                            <div class="flex items-center gap-1.5">
+                                <span id="headerAccCategory" class="text-[9px] uppercase tracking-wider px-1.5 py-0.2 rounded bg-indigo-500/20 text-indigo-300 font-bold">PROP</span>
+                                <span id="headerAccSubType" class="text-[10px] text-zinc-400 font-medium">Funded</span>
+                            </div>
+                            <div id="headerAccName" class="text-xs font-bold text-white group-hover:text-indigo-400 transition mt-0.5">Loading...</div>
+                        </div>
+                        <i data-lucide="chevron-down" class="w-4 h-4 text-zinc-500 ml-1"></i>
+                    </div>
+                    <button onclick="openEditModal(state.activeAccountId)" title="Edit Account" class="p-2.5 rounded-xl bg-zinc-900/90 hover:bg-zinc-800 border border-indigo-500/25 text-zinc-400 hover:text-indigo-400 transition">
+                        <i data-lucide="pencil" class="w-4 h-4"></i>
+                    </button>
+                    <button id="headerDepositBtn" onclick="openDepositModal()" title="Add Capital Deposit" class="hidden px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 border border-blue-500 text-white font-bold text-xs transition flex items-center gap-1.5 shadow-md shadow-blue-600/20">
+                        <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> <span>+ Deposit</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- RIGHT CONTROLS -->
+            <div class="flex items-center gap-4">
+                <div class="hidden lg:flex items-center gap-3 bg-zinc-900/90 border border-indigo-500/20 px-3.5 py-2 rounded-2xl shadow-inner">
+                    <div class="text-right">
+                        <div class="flex items-center justify-end gap-1.5">
+                            <span id="seasonShiftTag" class="text-[9px] font-mono px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 font-bold">WINTER +1H</span>
+                            <span class="text-[10px] font-mono uppercase tracking-wider text-zinc-400" id="liveIstTime">IST --:--:--</span>
+                        </div>
+                        <div id="activeWindowBadge" class="text-xs font-extrabold text-amber-400 flex items-center gap-1.5 justify-end mt-0.5">
+                            <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span> Scanning Windows...
+                        </div>
+                        <div id="serverDayBadge" class="text-[9px] font-mono text-zinc-500 mt-0.5">Server Day: --</div>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-3 bg-zinc-900/90 border border-indigo-500/20 px-3.5 py-2 rounded-2xl shadow-inner">
+                    <div class="hidden sm:block pr-2 border-r border-zinc-800">
+                        <div class="text-[10px] uppercase tracking-wider text-zinc-400 font-semibold flex items-center gap-1">
+                            <i data-lucide="clock" class="w-3 h-3 text-indigo-400"></i> Limit
+                        </div>
+                        <select id="timerLimitSelect" onchange="changeTimerLimit(this.value)" class="bg-transparent text-xs font-bold text-zinc-200 focus:outline-none cursor-pointer mt-0.5">
+                            <option value="10800" class="bg-zinc-900">3 Hours</option>
+                            <option value="14400" class="bg-zinc-900">4 Hours</option>
+                            <option value="7200" class="bg-zinc-900">2 Hours</option>
+                        </select>
+                    </div>
+
+                    <div class="text-center px-1">
+                        <div class="text-[9px] uppercase tracking-widest text-zinc-500 font-bold" id="timerStatusLabel">TIME LEFT</div>
+                        <div id="timerDisplay" class="mono text-lg font-extrabold tracking-tight text-emerald-400">03:00:00</div>
+                    </div>
+
+                    <div class="flex items-center gap-1">
+                        <button id="btnTimerToggle" onclick="toggleTimer()" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500 hover:text-zinc-950 transition flex items-center gap-1">
+                            <i data-lucide="play" class="w-3.5 h-3.5"></i> <span id="btnTimerText">Start</span>
+                        </button>
+                        <button onclick="resetTimer()" title="Reset Session Timer" class="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition">
+                            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </header>
+
+    <!-- MAIN WRAPPER -->
+    <div class="relative z-10 flex-1 max-w-7xl w-full mx-auto px-6 py-6 flex flex-col md:flex-row gap-6">
+        
+        <!-- SIDEBAR -->
+        <aside class="w-full md:w-60 shrink-0 flex flex-col justify-between gap-4">
+            <nav class="space-y-1.5">
+                <button onclick="switchTab('terminal')" id="nav-terminal" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition bg-indigo-600 text-white shadow-lg shadow-indigo-600/25">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                    <span>Terminal Desk</span>
+                </button>
+                <button onclick="switchTab('analytics')" id="nav-analytics" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-zinc-400 hover:text-white hover:bg-zinc-900/80 transition">
+                    <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+                    <span>Statistical Analysis</span>
+                </button>
+                <button onclick="switchTab('payouts')" id="nav-payouts" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-zinc-400 hover:text-white hover:bg-zinc-900/80 transition">
+                    <i data-lucide="banknote" class="w-4 h-4"></i>
+                    <span>Payout & Withdrawals</span>
+                </button>
+                <button onclick="switchTab('calculator')" id="nav-calculator" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-zinc-400 hover:text-white hover:bg-zinc-900/80 transition">
+                    <i data-lucide="target" class="w-4 h-4"></i>
+                    <span>Weekly Roadmap</span>
+                </button>
+                <button onclick="switchTab('accounts')" id="nav-accounts" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-zinc-400 hover:text-white hover:bg-zinc-900/80 transition">
+                    <i data-lucide="wallet" class="w-4 h-4"></i>
+                    <span>Accounts Registry</span>
+                </button>
+            </nav>
+
+            <div class="space-y-4">
+                <div id="sidebarKillzonesCard" class="glass-card p-4 rounded-2xl space-y-1.5 text-xs">
+                </div>
+
+                <div class="glass-card p-4 rounded-2xl space-y-1.5 text-[11px] text-zinc-400 leading-snug">
+                    <div class="font-bold text-amber-400 uppercase flex items-center gap-1.5 mb-1">
+                        <i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i> Iron Discipline
+                    </div>
+                    <div>• <b class="text-zinc-200">Table & Chair Only:</b> Bistar me trade = disaster.</div>
+                    <div>• <b class="text-zinc-200">Max 2 Trades:</b> Win ho ya loss, terminal band.</div>
+                    <div>• <b class="text-zinc-200">No Setup = $0:</b> Capital protection is a win!</div>
+                </div>
+
+                <div class="glass-card p-3 rounded-2xl flex items-center justify-between gap-2">
+                    <button onclick="exportBackup()" class="flex-1 py-2 px-3 rounded-xl bg-zinc-900/90 hover:bg-zinc-800 border border-indigo-500/20 text-xs font-semibold text-zinc-200 transition flex items-center justify-center gap-1.5">
+                        <i data-lucide="download" class="w-3.5 h-3.5"></i> Backup
+                    </button>
+                    <label class="flex-1 py-2 px-3 rounded-xl bg-zinc-900/90 hover:bg-zinc-800 border border-indigo-500/20 text-xs font-semibold text-zinc-200 transition flex items-center justify-center gap-1.5 cursor-pointer">
+                        <i data-lucide="upload" class="w-3.5 h-3.5"></i> Restore
+                        <input type="file" accept=".json" onchange="importBackup(event)" class="hidden">
+                    </label>
+                </div>
+            </div>
+        </aside>
+
+        <!-- MAIN CONTENT AREA -->
+        <main class="flex-1 min-w-0">
+
+            <!-- TAB 1: TERMINAL DESK -->
+            <div id="view-terminal" class="tab-content space-y-6">
+                
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="glass-card p-5 rounded-2xl">
+                        <div class="text-xs font-semibold text-zinc-400 uppercase tracking-wider flex justify-between">
+                            <span>Balance</span>
+                            <span id="kpiTypeTag" class="text-[10px] font-mono px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-300 border border-indigo-500/20">Funded</span>
+                        </div>
+                        <div id="kpiBalance" class="mono text-2xl font-extrabold text-white mt-2">$5,000.00</div>
+                        <div class="text-xs text-zinc-400 mt-1 flex items-center justify-between gap-1">
+                            <span id="kpiStartSize">Capital: $5,000 • Pref Lot: 0.10</span>
+                            <button type="button" onclick="quickEditPreferredLot()" title="Edit Preferred Lot Anytime" class="px-1.5 py-0.5 rounded bg-indigo-500/15 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/25 text-[10px] font-bold transition flex items-center gap-1 shrink-0">
+                                ✏️ Lot
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="glass-card p-5 rounded-2xl border-l-4 border-l-indigo-500">
+                        <div class="text-xs font-semibold text-zinc-400 uppercase tracking-wider flex justify-between">
+                            <span>Today's Net PnL</span>
+                            <span id="kpiTradesCountBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-300 font-mono">0 / 2 Today</span>
+                        </div>
+                        <div id="kpiTodayPnl" class="mono text-2xl font-extrabold text-white mt-2">$0.00</div>
+                        <div id="kpiTodayGoalSub" class="text-xs text-indigo-400 font-medium mt-1">Target Today: $0.00</div>
+                    </div>
+
+                    <div class="glass-card p-5 rounded-2xl">
+                        <div class="text-xs font-semibold text-zinc-400 uppercase tracking-wider flex justify-between">
+                            <span>Total Net PnL</span>
+                            <i data-lucide="trending-up" class="w-4 h-4 text-zinc-500"></i>
+                        </div>
+                        <div id="kpiTotalPnl" class="mono text-2xl font-extrabold text-emerald-400 mt-2">$0.00</div>
+                        <div id="kpiRemainingTarget" class="text-xs text-zinc-400 mt-1">Need $300.00 this week</div>
+                    </div>
+
+                    <div class="glass-card p-5 rounded-2xl">
+                        <div class="text-xs font-semibold text-zinc-400 uppercase tracking-wider flex justify-between">
+                            <span>Discipline Wins</span>
+                            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+                        </div>
+                        <div id="kpiDisciplineWins" class="mono text-2xl font-extrabold text-emerald-400 mt-2">0 Days</div>
+                        <div class="text-xs text-zinc-500 mt-1">$0 Days Logged (Capital Saved)</div>
+                    </div>
+                </div>
+
+                <!-- 🛡️ DUAL DRAWDOWN GUARDS (AUTO-HIDDEN ON PERSONAL LIVE ACCOUNTS) -->
+                <div id="drawdownDefenseSection" class="glass-card p-5 rounded-2xl space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-indigo-500/15 pb-3">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="shield-alert" class="w-4 h-4 text-amber-400"></i>
+                            <h3 class="text-xs font-extrabold uppercase tracking-wider text-white">Drawdown Defense (Dynamic 3% Daily vs Static 6% Hard Cap)</h3>
+                        </div>
+                        <div class="text-[11px] font-mono text-zinc-400">
+                            Day-Start: <span id="ddDayStartBal" class="text-white font-bold">$5,000.00</span> | Hard Floor: <span id="ddHardFloor" class="text-red-400 font-bold">$4,700.00</span>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                        <div class="bg-zinc-950/60 p-4 rounded-xl border border-indigo-500/15 space-y-2">
+                            <div class="flex justify-between items-baseline text-xs">
+                                <span class="font-bold text-zinc-300 flex items-center gap-1.5">
+                                    <span class="w-2 h-2 rounded-full bg-amber-400"></span> Dynamic Daily Loss Limit (3%)
+                                </span>
+                                <span class="mono text-[11px] text-zinc-400">
+                                    Lost: <span id="ddDayLostText" class="font-bold text-white">$0.00</span> / <span id="ddDayCapText" class="text-amber-400 font-bold">-$150.00</span>
+                                </span>
+                            </div>
+                            <div class="w-full h-2.5 bg-zinc-950 rounded-full overflow-hidden border border-zinc-800">
+                                <div id="ddDayBarFill" class="h-full bg-amber-500 transition-all duration-300" style="width: 0%"></div>
+                            </div>
+                            <div class="flex justify-between text-[10px] text-zinc-500 font-mono">
+                                <span>Risk Used: <b id="ddDayPctText" class="text-zinc-300">0%</b></span>
+                                <span>Buffer Left: <b id="ddDayBufferText" class="text-emerald-400">$150.00</b></span>
+                            </div>
+                        </div>
+
+                        <div class="bg-zinc-950/60 p-4 rounded-xl border border-indigo-500/15 space-y-2">
+                            <div class="flex justify-between items-baseline text-xs">
+                                <span class="font-bold text-zinc-300 flex items-center gap-1.5">
+                                    <span class="w-2 h-2 rounded-full bg-red-400"></span> Static Max Drawdown (6% Fixed)
+                                </span>
+                                <span class="mono text-[11px] text-zinc-400">
+                                    Total Loss: <span id="ddMaxLostText" class="font-bold text-white">$0.00</span> / <span id="ddMaxCapText" class="text-red-400 font-bold">-$300.00</span>
+                                </span>
+                            </div>
+                            <div class="w-full h-2.5 bg-zinc-950 rounded-full overflow-hidden border border-zinc-800">
+                                <div id="ddMaxBarFill" class="h-full bg-red-500 transition-all duration-300" style="width: 0%"></div>
+                            </div>
+                            <div class="flex justify-between text-[10px] text-zinc-500 font-mono">
+                                <span>Breach Risk: <b id="ddMaxPctText" class="text-zinc-300">0%</b></span>
+                                <span>Distance to Hard Floor: <b id="ddMaxBufferText" class="text-emerald-400">$300.00</b></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- LOGGER + LEDGER -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <div class="lg:col-span-5 glass-card p-6 rounded-2xl h-fit space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h2 class="text-sm font-bold uppercase tracking-wider text-white flex items-center gap-2">
+                                <i data-lucide="zap" class="w-4 h-4 text-amber-400"></i> Execution Entry Pad
+                            </h2>
+                            <div class="flex items-center gap-1.5">
+                                <input type="date" id="tDate" onchange="renderAll()" class="bg-zinc-900 border border-indigo-500/25 rounded-lg px-2.5 py-1 text-xs font-mono font-semibold text-zinc-200 focus:outline-none focus:border-indigo-500">
+                            </div>
+                        </div>
+
+                        <div class="bg-emerald-500/10 border border-emerald-500/30 p-3.5 rounded-xl flex items-center justify-between gap-3">
+                            <div>
+                                <div class="text-xs font-extrabold text-emerald-400 flex items-center gap-1.5">
+                                    <i data-lucide="shield-check" class="w-4 h-4"></i> No Setup Across Windows?
+                                </div>
+                                <div class="text-[11px] text-zinc-400 mt-0.5">Faltu trade mat lo. Log $0 win & shut screen!</div>
+                            </div>
+                            <button onclick="logDisciplineWin()" class="px-3.5 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-extrabold text-xs transition shadow-md whitespace-nowrap">
+                                Log $0 Win 🛡️
+                            </button>
+                        </div>
+
+                        <!-- SOFT WARNING BANNER (NON-BLOCKING) -->
+                        <div id="dailyLockoutBanner" class="hidden p-3.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 text-xs font-bold flex items-center gap-3">
+                            <i data-lucide="alert-triangle" class="w-5 h-5 shrink-0 text-amber-400"></i>
+                            <div>
+                                <div id="dailyWarnTitle">CAUTION: 2 TRADES LOGGED</div>
+                                <div class="font-normal text-[11px] text-zinc-300 mt-0.5">Daily quota reached. Stop overtrading and protect your capital!</div>
+                            </div>
+                        </div>
+
+                        <div id="tradeInputContainer" class="space-y-4">
+                            <div>
+                                <label class="block text-[10px] font-bold uppercase text-zinc-400 mb-1.5">1. Select Pair</label>
+                                <input type="hidden" id="tAsset" value="XAU/USD">
+                                <div id="assetPills" class="grid grid-cols-3 gap-1.5">
+                                    <button type="button" onclick="selectAssetPill('XAU/USD')" class="asset-pill py-2 px-2 rounded-xl text-xs font-bold border transition bg-indigo-600 text-white border-indigo-500">XAU/USD</button>
+                                    <button type="button" onclick="selectAssetPill('NDX100')" class="asset-pill py-2 px-2 rounded-xl text-xs font-bold border transition bg-zinc-900/90 text-zinc-300 border-zinc-800 hover:border-zinc-700">NDX100</button>
+                                    <button type="button" onclick="selectAssetPill('EUR/USD')" class="asset-pill py-2 px-2 rounded-xl text-xs font-bold border transition bg-zinc-900/90 text-zinc-300 border-zinc-800 hover:border-zinc-700">EUR/USD</button>
+                                    <button type="button" onclick="selectAssetPill('GBP/USD')" class="asset-pill py-2 px-2 rounded-xl text-xs font-bold border transition bg-zinc-900/90 text-zinc-300 border-zinc-800 hover:border-zinc-700">GBP/USD</button>
+                                    <button type="button" onclick="selectAssetPill('GBP/JPY')" class="asset-pill py-2 px-2 rounded-xl text-xs font-bold border transition bg-zinc-900/90 text-zinc-300 border-zinc-800 hover:border-zinc-700">GBP/JPY</button>
+                                    <button type="button" onclick="selectAssetPill('CRUDE OIL')" class="asset-pill py-2 px-2 rounded-xl text-xs font-bold border transition bg-zinc-900/90 text-zinc-300 border-zinc-800 hover:border-zinc-700">CRUDE OIL</button>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-[10px] font-bold uppercase text-zinc-400 mb-1.5">2. Direction</label>
+                                    <input type="hidden" id="tDir" value="LONG">
+                                    <div class="grid grid-cols-2 gap-1.5 bg-zinc-900/90 p-1 rounded-xl border border-zinc-800">
+                                        <button type="button" id="btnDirLong" onclick="selectDir('LONG')" class="py-2 rounded-lg text-xs font-extrabold transition bg-emerald-500 text-zinc-950">LONG</button>
+                                        <button type="button" id="btnDirShort" onclick="selectDir('SHORT')" class="py-2 rounded-lg text-xs font-extrabold transition text-zinc-400 hover:text-white">SHORT</button>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="flex items-center justify-between mb-1.5">
+                                        <label class="block text-[10px] font-bold uppercase text-zinc-400">Execution Window</label>
+                                        <span id="sessionLiveSyncTag" class="text-[9px] font-mono font-bold text-emerald-400">⚡ Auto-Synced</span>
+                                    </div>
+                                    <select id="tSession" onchange="userManuallyChangedSession()" class="w-full bg-zinc-900/90 border border-zinc-800 rounded-xl px-2.5 py-2.5 text-xs font-semibold text-white focus:outline-none focus:border-indigo-500">
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="bg-zinc-950/60 p-3.5 rounded-xl border border-indigo-500/20 space-y-2">
+                                <div class="flex items-center justify-between">
+                                    <label class="text-[10px] font-bold uppercase text-zinc-300">3. Lot Size <span id="pinnedLotLabel" class="text-indigo-400 font-mono ml-1">(Pinned: 0.10)</span></label>
+                                    <div class="flex items-center gap-1.5">
+                                        <button type="button" onclick="saveCurrentAsPreferredLot()" title="Pin current input value as Preferred Lot" class="text-[10px] font-bold text-amber-400 hover:text-amber-300 flex items-center gap-1 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/25 transition">
+                                            ⭐ Pin Lot
+                                        </button>
+                                        <button type="button" onclick="quickEditPreferredLot()" title="Set custom Preferred Lot directly" class="text-[10px] font-bold text-indigo-300 hover:text-white flex items-center gap-1 bg-indigo-500/15 px-2 py-0.5 rounded border border-indigo-500/25 transition">
+                                            ✏️ Edit
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="flex gap-2">
+                                    <input type="number" step="0.01" id="tLots" class="mono w-24 bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm font-extrabold text-white focus:outline-none focus:border-indigo-500">
+                                    <div class="flex-1 grid grid-cols-5 gap-1">
+                                        <button type="button" onclick="setLotVal(0.05)" class="py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[11px] mono font-bold text-zinc-200 transition">0.05</button>
+                                        <button type="button" onclick="setLotVal(0.10)" class="py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[11px] mono font-bold text-zinc-200 transition">0.10</button>
+                                        <button type="button" onclick="setLotVal(0.25)" class="py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[11px] mono font-bold text-zinc-200 transition">0.25</button>
+                                        <button type="button" onclick="setLotVal(0.50)" class="py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[11px] mono font-bold text-zinc-200 transition">0.50</button>
+                                        <button type="button" onclick="setLotVal(1.00)" class="py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[11px] mono font-bold text-zinc-200 transition">1.0</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-[10px] font-bold uppercase text-emerald-400 mb-1.5">4. Net PnL ($)</label>
+                                    <input type="number" step="0.01" id="tPnl" onkeydown="if(event.key==='Enter') logTrade()" placeholder="e.g. 80 or -40" class="mono w-full bg-zinc-900/90 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm font-extrabold text-white focus:outline-none focus:border-indigo-500">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold uppercase text-zinc-400 mb-1.5">Execution Tag</label>
+                                    <select id="tTag" class="w-full bg-zinc-900/90 border border-zinc-800 rounded-xl px-2.5 py-2.5 text-xs font-semibold text-white focus:outline-none focus:border-indigo-500">
+                                        <option value="A+ Silver Bullet">✅ A+ Silver Bullet</option>
+                                        <option value="Liquidity Sweep">💧 Liquidity Sweep</option>
+                                        <option value="Visual Analysis">👁️ Visual Analysis</option>
+                                        <option value="Re-Entry">🔁 Re-Entry</option>
+                                        <option value="Forced Entry">⚠️ Forced Entry</option>
+                                        <option value="Early Booked">⚡ Early Booked</option>
+                                        <option value="Early Exit">⚠️ Early Exit</option>
+                                        <option value="Overholding">⏳ Overholding</option>
+                                        <option value="Impulse / FOMO">🔥 Impulse / FOMO</option>
+                                        <option value="Revenge Trade">💀 Revenge Trade</option>
+                                        <option value="Nervous">😰 Nervous</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div>
+                                <input type="text" id="tNote" onkeydown="if(event.key==='Enter') logTrade()" placeholder="Confluences (MSS + FVG + Sweep) • Press Enter" class="w-full bg-zinc-900/90 border border-zinc-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-indigo-500">
+                            </div>
+
+                            <button onclick="logTrade()" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-indigo-500 to-violet-600 hover:from-indigo-600 hover:to-violet-700 text-white font-bold text-sm shadow-lg shadow-indigo-500/25 transition flex items-center justify-center gap-2">
+                                <i data-lucide="plus-circle" class="w-4 h-4"></i> Commit Trade
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Right Column: Ledger + Calendar -->
+                    <div class="lg:col-span-7 space-y-6">
+                        <div class="glass-card p-6 rounded-2xl">
+                            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                                <div>
+                                    <h2 class="text-sm font-bold uppercase tracking-wider text-white flex items-center gap-2">
+                                        <i data-lucide="list" class="w-4 h-4 text-indigo-400"></i> Execution History
+                                    </h2>
+                                    <div id="filterSummaryText" class="text-[11px] text-zinc-400 mt-0.5">Showing All Time history</div>
+                                </div>
+
+                                <div class="flex items-center gap-1 bg-zinc-950/80 p-1 rounded-xl border border-indigo-500/20">
+                                    <button type="button" onclick="setLedgerFilter('daily')" id="flt-daily" class="flt-btn px-2.5 py-1 rounded-lg text-[10px] font-bold text-zinc-400 hover:text-white transition">Selected Day</button>
+                                    <button type="button" onclick="setLedgerFilter('weekly')" id="flt-weekly" class="flt-btn px-2.5 py-1 rounded-lg text-[10px] font-bold text-zinc-400 hover:text-white transition">This Week</button>
+                                    <button type="button" onclick="setLedgerFilter('monthly')" id="flt-monthly" class="flt-btn px-2.5 py-1 rounded-lg text-[10px] font-bold text-zinc-400 hover:text-white transition">This Month</button>
+                                    <button type="button" onclick="setLedgerFilter('3months')" id="flt-3months" class="flt-btn px-2.5 py-1 rounded-lg text-[10px] font-bold text-zinc-400 hover:text-white transition">3 Months</button>
+                                    <button type="button" onclick="setLedgerFilter('all')" id="flt-all" class="flt-btn px-2.5 py-1 rounded-lg text-[10px] font-bold bg-indigo-600 text-white transition">All Time</button>
+                                </div>
+                            </div>
+
+                            <div class="overflow-x-auto max-h-80 overflow-y-auto">
+                                <table class="w-full text-left border-collapse">
+                                    <thead>
+                                        <tr class="border-b border-indigo-500/15 text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+                                            <th class="py-3 px-2">Date</th>
+                                            <th class="py-3 px-2">Pair / Session</th>
+                                            <th class="py-3 px-2">Lots</th>
+                                            <th class="py-3 px-2">Tag</th>
+                                            <th class="py-3 px-2 text-right">Net PnL</th>
+                                            <th class="py-3 px-1 text-right"></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tradeTableBody" class="divide-y divide-zinc-800/60 text-xs"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- 🗓️ DISCIPLINE MAP -->
+                        <div class="glass-card p-6 rounded-2xl">
+                            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                                <div class="flex flex-wrap items-center gap-3">
+                                    <h2 id="calHeader" class="text-sm font-bold uppercase tracking-wider text-white flex items-center gap-2">
+                                        <i data-lucide="calendar" class="w-4 h-4 text-indigo-400"></i>
+                                        <span>Discipline Map</span>
+                                    </h2>
+                                    <span id="calMonthStatsBadge" class="text-[10px] font-mono px-2 py-0.5 rounded-md bg-zinc-950/80 border border-indigo-500/20 text-zinc-300">
+                                        Loading stats...
+                                    </span>
+                                </div>
+
+                                <div class="flex items-center gap-2">
+                                    <button onclick="exportMonthlyCsv()" title="Export currently viewed month's trades to CSV" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-zinc-900/90 hover:bg-zinc-800 border border-indigo-500/20 text-[11px] font-bold text-zinc-300 hover:text-emerald-400 transition">
+                                        <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-emerald-400"></i>
+                                        <span>Export CSV</span>
+                                    </button>
+
+                                    <div class="flex items-center gap-1 bg-zinc-950/80 border border-indigo-500/20 p-1 rounded-xl">
+                                        <button onclick="changeCalMonth(-1)" title="Previous Month" class="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition">
+                                            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                                        </button>
+                                        <button onclick="resetCalToCurrentMonth()" title="Jump to Current Server Day" class="px-2 py-1 text-[10px] font-bold text-zinc-300 hover:text-indigo-400 transition">
+                                            Today
+                                        </button>
+                                        <button onclick="changeCalMonth(1)" title="Next Month" class="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition">
+                                            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div id="calendarGrid" class="grid grid-cols-7 gap-2"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 2: STATISTICAL ANALYSIS DESK -->
+            <div id="view-analytics" class="tab-content hidden space-y-6">
+                
+                <!-- FILTER & DATE RANGE CONTROL BAR -->
+                <div class="glass-card p-6 rounded-2xl border-l-4 border-l-indigo-500 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-4">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 font-extrabold">EDGE & PERFORMANCE LAB</span>
+                                <span id="statRangeSubtitle" class="text-xs text-zinc-400">Showing full account statistics</span>
+                            </div>
+                            <h2 class="text-lg font-extrabold text-white mt-1 flex items-center gap-2">
+                                <i data-lucide="bar-chart-3" class="w-5 h-5 text-indigo-400"></i> Statistical Analysis Engine
+                            </h2>
+                        </div>
+
+                        <!-- Quick Mode Pills -->
+                        <div class="flex flex-wrap items-center gap-1.5 bg-zinc-950/90 p-1.5 rounded-xl border border-indigo-500/25">
+                            <button type="button" onclick="setStatMode('daily')" id="stat-btn-daily" class="stat-mode-btn px-3 py-1.5 rounded-lg text-xs font-bold text-zinc-400 hover:text-white transition">Daily (Specific Date)</button>
+                            <button type="button" onclick="setStatMode('weekly')" id="stat-btn-weekly" class="stat-mode-btn px-3 py-1.5 rounded-lg text-xs font-bold text-zinc-400 hover:text-white transition">This Week</button>
+                            <button type="button" onclick="setStatMode('monthly')" id="stat-btn-monthly" class="stat-mode-btn px-3 py-1.5 rounded-lg text-xs font-bold text-zinc-400 hover:text-white transition">This Month</button>
+                            <button type="button" onclick="setStatMode('custom')" id="stat-btn-custom" class="stat-mode-btn px-3 py-1.5 rounded-lg text-xs font-bold text-zinc-400 hover:text-white transition">Custom Range</button>
+                            <button type="button" onclick="setStatMode('all')" id="stat-btn-all" class="stat-mode-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white transition">All Time</button>
+                        </div>
+                    </div>
+
+                    <!-- Dynamic Date Pickers based on selected mode -->
+                    <div id="statDateControls" class="hidden pt-3 border-t border-indigo-500/15 flex flex-wrap items-center gap-4">
+                        <div id="statSingleDateBox" class="flex items-center gap-2">
+                            <label class="text-[11px] font-bold uppercase text-zinc-400">Anchor Date:</label>
+                            <input type="date" id="statAnchorDate" onchange="renderStatisticalAnalysis(getActiveAccount())" class="mono bg-zinc-900 border border-indigo-500/30 rounded-xl px-3 py-1.5 text-xs font-bold text-white focus:outline-none focus:border-indigo-500">
+                        </div>
+                        <div id="statCustomRangeBox" class="hidden flex flex-wrap items-center gap-3">
+                            <div class="flex items-center gap-2">
+                                <label class="text-[11px] font-bold uppercase text-zinc-400">From:</label>
+                                <input type="date" id="statFromDate" onchange="renderStatisticalAnalysis(getActiveAccount())" class="mono bg-zinc-900 border border-indigo-500/30 rounded-xl px-3 py-1.5 text-xs font-bold text-white focus:outline-none focus:border-indigo-500">
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <label class="text-[11px] font-bold uppercase text-zinc-400">To:</label>
+                                <input type="date" id="statToDate" onchange="renderStatisticalAnalysis(getActiveAccount())" class="mono bg-zinc-900 border border-indigo-500/30 rounded-xl px-3 py-1.5 text-xs font-bold text-white focus:outline-none focus:border-indigo-500">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PRIMARY STATISTICAL KPIs (6 CARDS) -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div class="glass-card p-5 rounded-2xl">
+                        <div class="text-xs font-semibold text-zinc-400 uppercase tracking-wider flex justify-between">
+                            <span>Net Realized PnL</span>
+                            <span id="statTradeCountPill" class="text-[10px] font-mono px-2 py-0.5 rounded bg-zinc-800 text-zinc-300">0 Trades</span>
+                        </div>
+                        <div id="statNetPnl" class="mono text-2xl font-extrabold text-white mt-2">$0.00</div>
+                        <div id="statWinLossSplit" class="text-xs text-zinc-400 mt-1">0 Wins • 0 Losses • 0 BE</div>
+                    </div>
+
+                    <div class="glass-card p-5 rounded-2xl">
+                        <div class="text-xs font-semibold text-zinc-400 uppercase tracking-wider flex justify-between">
+                            <span>Win Rate %</span>
+                            <i data-lucide="target" class="w-4 h-4 text-indigo-400"></i>
+                        </div>
+                        <div id="statWinRate" class="mono text-2xl font-extrabold text-indigo-400 mt-2">0.0%</div>
+                        <div class="w-full h-2 bg-zinc-950 rounded-full overflow-hidden border border-zinc-800 mt-2">
+                            <div id="statWinRateBar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <div class="glass-card p-5 rounded-2xl">
+                        <div class="text-xs font-semibold text-zinc-400 uppercase tracking-wider flex justify-between">
+                            <span>Profit Factor</span>
+                            <i data-lucide="scale" class="w-4 h-4 text-emerald-400"></i>
+                        </div>
+                        <div id="statProfitFactor" class="mono text-2xl font-extrabold text-emerald-400 mt-2">0.00</div>
+                        <div id="statGrossBreakdown" class="text-xs text-zinc-400 mt-1">Gross Win: $0 • Gross Loss: $0</div>
+                    </div>
+
+                    <div class="glass-card p-5 rounded-2xl">
+                        <div class="text-xs font-semibold text-zinc-400 uppercase tracking-wider flex justify-between">
+                            <span>Avg Win vs Avg Loss</span>
+                            <i data-lucide="arrow-up-down" class="w-4 h-4 text-zinc-400"></i>
+                        </div>
+                        <div class="mono text-lg font-extrabold mt-2 flex items-center gap-2">
+                            <span id="statAvgWin" class="text-emerald-400">+$0.00</span>
+                            <span class="text-zinc-600">/</span>
+                            <span id="statAvgLoss" class="text-red-400">-$0.00</span>
+                        </div>
+                        <div id="statRRRatio" class="text-xs text-zinc-400 mt-1">Realized R:R = 0.00 : 1</div>
+                    </div>
+
+                    <div class="glass-card p-5 rounded-2xl">
+                        <div class="text-xs font-semibold text-zinc-400 uppercase tracking-wider flex justify-between">
+                            <span>Trade Expectancy</span>
+                            <i data-lucide="sparkles" class="w-4 h-4 text-amber-400"></i>
+                        </div>
+                        <div id="statExpectancy" class="mono text-2xl font-extrabold text-white mt-2">$0.00 / trade</div>
+                        <div id="statDisciplineCount" class="text-xs text-emerald-400 mt-1">0 Discipline ($0) Days Saved</div>
+                    </div>
+
+                    <div class="glass-card p-5 rounded-2xl">
+                        <div class="text-xs font-semibold text-zinc-400 uppercase tracking-wider flex justify-between">
+                            <span>Best & Worst Trade</span>
+                            <i data-lucide="award" class="w-4 h-4 text-violet-400"></i>
+                        </div>
+                        <div class="mono text-lg font-extrabold mt-2 flex items-center gap-2">
+                            <span id="statBestTrade" class="text-emerald-400">+$0.00</span>
+                            <span class="text-zinc-600">/</span>
+                            <span id="statWorstTrade" class="text-red-400">-$0.00</span>
+                        </div>
+                        <div id="statLongShortSplit" class="text-xs text-zinc-400 mt-1">Longs: 0 • Shorts: 0</div>
+                    </div>
+                </div>
+
+                <!-- BREAKDOWN TABLES: BY PAIR, BY SESSION, BY TAG -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Breakdown by Pair -->
+                    <div class="glass-card p-5 rounded-2xl space-y-3">
+                        <h3 class="text-xs font-extrabold uppercase tracking-wider text-white flex items-center gap-2 border-b border-indigo-500/15 pb-2.5">
+                            <i data-lucide="candlestick-chart" class="w-4 h-4 text-indigo-400"></i> Performance by Pair
+                        </h3>
+                        <div id="statPairBreakdown" class="space-y-2.5 text-xs"></div>
+                    </div>
+
+                    <!-- Breakdown by ICT Session / Window -->
+                    <div class="glass-card p-5 rounded-2xl space-y-3">
+                        <h3 class="text-xs font-extrabold uppercase tracking-wider text-white flex items-center gap-2 border-b border-indigo-500/15 pb-2.5">
+                            <i data-lucide="clock" class="w-4 h-4 text-emerald-400"></i> Performance by Session
+                        </h3>
+                        <div id="statSessionBreakdown" class="space-y-2.5 text-xs"></div>
+                    </div>
+
+                    <!-- Breakdown by Execution Tag -->
+                    <div class="glass-card p-5 rounded-2xl space-y-3">
+                        <h3 class="text-xs font-extrabold uppercase tracking-wider text-white flex items-center gap-2 border-b border-indigo-500/15 pb-2.5">
+                            <i data-lucide="tag" class="w-4 h-4 text-amber-400"></i> Performance by Tag
+                        </h3>
+                        <div id="statTagBreakdown" class="space-y-2.5 text-xs"></div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- TAB 3: PAYOUT & WITHDRAWALS DESK -->
+            <div id="view-payouts" class="tab-content hidden space-y-6">
+                
+                <div class="glass-card p-6 rounded-2xl border-l-4 border-l-emerald-500 flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-extrabold">CAPITAL & CASHFLOW DESK</span>
+                            <span class="text-xs text-zinc-400" id="pdDeskModeSubtitle">Full balance withdrawal for Personal Live; Profit-only payout for Funded Master</span>
+                        </div>
+                        <h2 class="text-lg font-extrabold text-white mt-1 flex items-center gap-2">
+                            <i data-lucide="shield-check" class="w-5 h-5 text-emerald-400"></i> Withdrawal & Capital Top-Up Desk
+                        </h2>
+                    </div>
+
+                    <div class="flex items-center gap-2.5">
+                        <select id="payoutDeskAccountSelector" onchange="switchPayoutDeskAccount(this.value)" class="bg-zinc-900 border border-zinc-700 text-white font-bold text-xs px-3.5 py-2.5 rounded-xl focus:outline-none focus:border-emerald-500 cursor-pointer">
+                        </select>
+                        <button id="pdAddDepositBtn" onclick="openDepositModal()" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-xs transition shadow-lg shadow-blue-500/20 flex items-center gap-1.5">
+                            <i data-lucide="plus-circle" class="w-4 h-4"></i> Add Capital Top-Up
+                        </button>
+                        <button onclick="openPayoutModal()" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-extrabold text-xs transition shadow-lg shadow-emerald-500/20 flex items-center gap-1.5">
+                            <i data-lucide="banknote" class="w-4 h-4"></i> Request Withdrawal
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="glass-card p-5 rounded-2xl">
+                        <div class="text-xs font-semibold text-zinc-400 uppercase tracking-wider flex justify-between">
+                            <span id="pdAvailHeaderLabel">Max Withdrawable</span>
+                            <i data-lucide="coins" class="w-4 h-4 text-emerald-400"></i>
+                        </div>
+                        <div id="pdAvailableProfit" class="mono text-2xl font-extrabold text-emerald-400 mt-2">$0.00</div>
+                        <div id="pdBufferLeftNote" class="text-xs text-zinc-400 mt-1">Balance: $0.00</div>
+                    </div>
+
+                    <div class="glass-card p-5 rounded-2xl">
+                        <div class="text-xs font-semibold text-zinc-400 uppercase tracking-wider flex justify-between">
+                            <span id="pdSplitHeaderLabel">Your Take-Home Cut</span>
+                            <span class="text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300 font-mono" id="pdSplitBadge">80% Split</span>
+                        </div>
+                        <div id="pdTakeHomeCut" class="mono text-2xl font-extrabold text-white mt-2">$0.00</div>
+                        <div class="text-xs text-zinc-500 mt-1" id="pdTakeHomeSub">Estimated bank payout</div>
+                    </div>
+
+                    <div class="glass-card p-5 rounded-2xl">
+                        <div class="text-xs font-semibold text-zinc-400 uppercase tracking-wider flex justify-between">
+                            <span>Lifetime Withdrawn</span>
+                            <i data-lucide="badge-check" class="w-4 h-4 text-indigo-400"></i>
+                        </div>
+                        <div id="pdLifetimePayouts" class="mono text-2xl font-extrabold text-indigo-400 mt-2">$0.00</div>
+                        <div id="pdPayoutCountNote" class="text-xs text-zinc-500 mt-1">0 Withdrawals Processed</div>
+                    </div>
+
+                    <div class="glass-card p-5 rounded-2xl">
+                        <div class="text-xs font-semibold text-zinc-400 uppercase tracking-wider flex justify-between">
+                            <span>Capital Top-Ups Added</span>
+                            <i data-lucide="wallet-cards" class="w-4 h-4 text-blue-400"></i>
+                        </div>
+                        <div id="pdLifetimeDeposits" class="mono text-2xl font-extrabold text-blue-400 mt-2">$0.00</div>
+                        <div id="pdDepositCountNote" class="text-xs text-zinc-500 mt-1">0 Re-deposits Added</div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <div class="lg:col-span-5 glass-card p-6 rounded-2xl space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-sm font-bold uppercase tracking-wider text-white flex items-center gap-2">
+                                <i data-lucide="sliders" class="w-4 h-4 text-emerald-400"></i> Account Parameters
+                            </h3>
+                            <span class="text-xs text-zinc-400" id="pdAccountKindBadge">Settings</span>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1.5">Weekly Goal ($)</label>
+                                <input type="number" id="pdWeeklyGoalInput" onchange="saveMasterDeskSettings()" placeholder="e.g. 150" class="mono w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-emerald-500">
+                            </div>
+                            <div id="pdSplitWrapper">
+                                <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1.5">Payout Split (%)</label>
+                                <select id="pdSplitSelect" onchange="saveMasterDeskSettings()" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-emerald-500">
+                                    <option value="0.80">80% (Standard Prop)</option>
+                                    <option value="0.90">90% (Scale / Phase-Up)</option>
+                                    <option value="0.95">95% (Elite VIP)</option>
+                                    <option value="1.00">100% (Personal Live / Promo)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="p-3.5 rounded-xl bg-blue-500/10 border border-blue-500/20 text-xs text-blue-200 space-y-1">
+                            <div class="font-bold text-blue-400 flex items-center gap-1.5">
+                                <i data-lucide="info" class="w-3.5 h-3.5"></i> Withdrawal Rules By Type:
+                            </div>
+                            <p class="text-blue-300/80 leading-relaxed text-[11px]">
+- <b>Personal Live:</b> Aap pura balance (Capital + Profit) withdraw kar sakte hain. Trading Net PnL intact rahega.<br>
+- <b>Funded Master:</b> Sirf Net Profit made mein se payout nikal sakte hain (Base capital prop firm ka hota hai).
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-7 space-y-6">
+                        <div class="glass-card p-6 rounded-2xl">
+                            <div class="flex items-center justify-between mb-3">
+                                <h3 class="text-sm font-bold uppercase tracking-wider text-white flex items-center gap-2">
+                                    <i data-lucide="history" class="w-4 h-4 text-emerald-400"></i> Withdrawals Log
+                                </h3>
+                                <span class="text-xs text-zinc-500" id="payoutHistoryCount">0 Records</span>
+                            </div>
+
+                            <div class="overflow-x-auto max-h-48 overflow-y-auto">
+                                <table class="w-full text-left border-collapse">
+                                    <thead>
+                                        <tr class="border-b border-zinc-800 text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+                                            <th class="py-2.5 px-2">Date</th>
+                                            <th class="py-2.5 px-2">Gross</th>
+                                            <th class="py-2.5 px-2">Net Cut</th>
+                                            <th class="py-2.5 px-2">Note</th>
+                                            <th class="py-2.5 px-2 text-right">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="payoutHistoryTableBody" class="divide-y divide-zinc-800/60 text-xs"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="glass-card p-6 rounded-2xl">
+                            <div class="flex items-center justify-between mb-3">
+                                <h3 class="text-sm font-bold uppercase tracking-wider text-white flex items-center gap-2">
+                                    <i data-lucide="wallet" class="w-4 h-4 text-blue-400"></i> Re-Deposits & Capital Top-ups
+                                </h3>
+                                <span class="text-xs text-zinc-500" id="depositHistoryCount">0 Records</span>
+                            </div>
+
+                            <div class="overflow-x-auto max-h-48 overflow-y-auto">
+                                <table class="w-full text-left border-collapse">
+                                    <thead>
+                                        <tr class="border-b border-zinc-800 text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+                                            <th class="py-2.5 px-2">Date</th>
+                                            <th class="py-2.5 px-2">Added Amount</th>
+                                            <th class="py-2.5 px-2">Reason / Note</th>
+                                            <th class="py-2.5 px-2 text-right">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="depositHistoryTableBody" class="divide-y divide-zinc-800/60 text-xs"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 4: ROADMAP & VELOCITY GAUGE -->
+            <div id="view-calculator" class="tab-content hidden space-y-6">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <div class="lg:col-span-7 glass-card p-6 rounded-2xl">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <h2 class="text-lg font-extrabold text-white flex items-center gap-2">
+                                <i data-lucide="compass" class="w-5 h-5 text-indigo-400"></i> Weekly Target & Buffer Engine
+                            </h2>
+                            <button onclick="resetWeeklyCycleManual()" class="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-zinc-300 hover:text-white transition flex items-center gap-1.5 border border-zinc-700">
+                                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 text-indigo-400"></i> Reset / New Week
+                            </button>
+                        </div>
+                        <p class="text-xs text-zinc-400 mt-1">
+                            Ye roadmap har hafte automatically refresh hota hai. Agar account loss me hai toh checklist tick nahi hogi aur required buffer recovery adapt karega.
+                        </p>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-6">
+                            <div>
+                                <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1.5">Weekly Target ($)</label>
+                                <input type="number" id="calcTargetDollar" placeholder="e.g. 150" class="mono w-full bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-3 text-base font-bold text-white focus:outline-none focus:border-indigo-500">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1.5">Target Days</label>
+                                <input type="number" id="calcTargetDays" placeholder="e.g. 5" class="mono w-full bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-3 text-base font-bold text-white focus:outline-none focus:border-indigo-500">
+                            </div>
+                            <div class="flex items-end">
+                                <button onclick="saveTargetPlan()" class="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm transition shadow-lg shadow-indigo-600/20">
+                                    Lock Weekly Plan
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3 mt-6 pt-5 border-t border-zinc-800/80">
+                            <div>
+                                <div class="text-[10px] uppercase font-bold text-zinc-500">Base Fixed Target</div>
+                                <div id="calcBasePaceFormula" class="mono text-sm font-bold text-zinc-300 mt-0.5">$30.00 / day</div>
+                            </div>
+                            <div>
+                                <div class="text-[10px] uppercase font-bold text-zinc-500">Cycle Status Mode</div>
+                                <div id="calcModeStatusBadge" class="text-xs font-bold text-emerald-400 mt-0.5">Fixed Mode (Profit Zone)</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-5 glass-card p-6 rounded-2xl flex flex-col items-center justify-center text-center relative">
+                        <div class="text-xs font-bold text-zinc-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                            <i data-lucide="pie-chart" class="w-4 h-4 text-indigo-400"></i> Weekly Progress Gauge
+                        </div>
+
+                        <div class="relative w-40 h-40 flex items-center justify-center my-2">
+                            <svg class="w-full h-full transform -rotate-90" viewBox="0 0 120 120">
+                                <circle cx="60" cy="60" r="50" stroke="currentColor" stroke-width="10" fill="transparent" class="text-zinc-800" />
+                                <circle id="pieProgressCircle" cx="60" cy="60" r="50" stroke="currentColor" stroke-width="10" fill="transparent" 
+                                    stroke-dasharray="314.159" stroke-dashoffset="314.159" stroke-linecap="round" 
+                                    class="text-emerald-400 transition-all duration-700 ease-out" />
+                            </svg>
+                            <div class="absolute flex flex-col items-center">
+                                <span id="piePercentText" class="mono text-2xl font-extrabold text-white">0%</span>
+                                <span class="text-[10px] font-mono text-zinc-400 uppercase tracking-widest mt-0.5">This Week</span>
+                            </div>
+                        </div>
+
+                        <div class="w-full bg-zinc-900/60 p-3 rounded-xl border border-zinc-800 mt-2">
+                            <div class="flex justify-between text-xs">
+                                <span class="text-zinc-400">Net Profit Made:</span>
+                                <span id="pieNetVal" class="mono font-bold text-white">$0.00</span>
+                            </div>
+                            <div class="flex justify-between text-xs mt-1">
+                                <span class="text-zinc-400">Weekly Target Aim:</span>
+                                <span id="pieTargetVal" class="mono font-bold text-indigo-400">$150.00</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="glass-card p-5 rounded-2xl border-l-4 border-l-indigo-500">
+                        <div class="text-xs font-semibold text-zinc-400 uppercase">Effective Daily Goal Today</div>
+                        <div id="calcEffectiveDailyGoal" class="mono text-2xl font-extrabold text-indigo-400 mt-2">$0.00 / day</div>
+                        <div id="calcEffectiveNote" class="text-xs text-zinc-500 mt-1">Fixed standard pace</div>
+                    </div>
+
+                    <div class="glass-card p-5 rounded-2xl border border-amber-500/30 bg-amber-500/5">
+                        <div class="text-xs font-semibold text-amber-400 uppercase">Remaining to Pass ($ Gap)</div>
+                        <div id="calcRemainingGap" class="mono text-2xl font-extrabold text-amber-400 mt-2">$0.00</div>
+                        <div id="calcCurrentPnlNote" class="text-xs text-zinc-400 mt-1">Current Net PnL: $0.00</div>
+                    </div>
+
+                    <div class="glass-card p-5 rounded-2xl border border-emerald-500/30 bg-emerald-500/5">
+                        <div class="text-xs font-semibold text-emerald-400 uppercase">Completed Target Days</div>
+                        <div id="calcCompletedDaysCount" class="mono text-2xl font-extrabold text-emerald-400 mt-2">0 / 5 Days</div>
+                        <div id="calcCompletedNote" class="text-xs text-zinc-400 mt-1">Checked on actual profit milestones</div>
+                    </div>
+                </div>
+
+                <div class="glass-card p-6 rounded-2xl">
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <h3 class="text-sm font-bold uppercase tracking-wider text-white">Weekly Target Checklist (Auto-Ticks When Hit)</h3>
+                            <p class="text-xs text-zinc-400 mt-0.5">Jab tak profit me ho, tabhi tick hoga. Drawdown me zero ticks rahenge!</p>
+                        </div>
+                        <span class="text-xs px-2.5 py-1 rounded-lg bg-indigo-500/10 text-indigo-400 font-bold border border-indigo-500/20">Weekly Dynamic</span>
+                    </div>
+                    <div id="roadmapList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+                </div>
+            </div>
+
+            <!-- TAB 5: ORGANIZED ACCOUNT REGISTRY (LIVE / PASSED / FAILED) -->
+            <div id="view-accounts" class="tab-content hidden space-y-8">
+                
+                <!-- NEW ACCOUNT CREATION CARD -->
+                <div class="glass-card p-6 rounded-2xl">
+                    <h2 class="text-base font-extrabold text-white flex items-center gap-2 mb-1">
+                        <i data-lucide="plus-square" class="w-5 h-5 text-indigo-400"></i> Register New Account
+                    </h2>
+                    <p class="text-xs text-zinc-400 mb-5">Har account ka balance aur data completely isolated rahega.</p>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1.5">Account Name / Firm</label>
+                            <input type="text" id="newAccName" placeholder="e.g. FundingPips 5K Master" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-indigo-500">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1.5">Category</label>
+                            <select id="newAccCategory" onchange="syncSubTypeOptions('new')" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-white focus:outline-none focus:border-indigo-500">
+                                <option value="Prop Firm">Prop Firm / Funded</option>
+                                <option value="Personal Live" selected>Personal Live Account</option>
+                                <option value="Demo">Demo / Practice</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1.5">Stage / Type</label>
+                            <select id="newAccSubType" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-white focus:outline-none focus:border-indigo-500"></select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1.5">Starting Size ($)</label>
+                            <input type="number" step="0.01" id="newAccSize" value="500" class="mono w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-indigo-500">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1.5">Profit Target ($)</label>
+                            <input type="number" step="0.01" id="newAccTarget" value="150" placeholder="e.g. 150" class="mono w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-indigo-500">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold uppercase text-indigo-400 mb-1.5">Preferred Lot Size</label>
+                            <input type="number" step="0.01" id="newAccLot" value="0.05" class="mono w-full bg-zinc-900 border border-indigo-500/40 rounded-xl px-3.5 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-indigo-500">
+                        </div>
+                    </div>
+
+                    <div class="mt-5 flex justify-end">
+                        <button onclick="createAccount()" class="py-3 px-6 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-extrabold text-sm transition shadow-lg shadow-emerald-500/20">
+                            + Add Account to Registry
+                        </button>
+                    </div>
+                </div>
+
+                <!-- SECTION 1: LIVE & ACTIVE WORKSPACES -->
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between border-b border-zinc-800 pb-2">
+                        <h3 class="text-xs font-extrabold uppercase tracking-wider text-emerald-400 flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Live & Active Workspaces
+                        </h3>
+                        <span id="countActiveAcc" class="text-[11px] font-mono text-zinc-400">0 Accounts</span>
+                    </div>
+                    <div id="accountsGridActive" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+                </div>
+
+                <!-- SECTION 2: PASSED EVALUATIONS -->
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between border-b border-zinc-800 pb-2">
+                        <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-400 flex items-center gap-2">
+                            <i data-lucide="trophy" class="w-4 h-4 text-amber-400"></i> Passed Evaluations & Milestones
+                        </h3>
+                        <span id="countPassedAcc" class="text-[11px] font-mono text-zinc-400">0 Accounts</span>
+                    </div>
+                    <div id="accountsGridPassed" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+                </div>
+
+                <!-- SECTION 3: FAILED / BLOWN ARCHIVE -->
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between border-b border-zinc-800 pb-2">
+                        <h3 class="text-xs font-extrabold uppercase tracking-wider text-red-400 flex items-center gap-2">
+                            <i data-lucide="skull" class="w-4 h-4 text-red-400"></i> Failed / Blown Accounts
+                        </h3>
+                        <span id="countFailedAcc" class="text-[11px] font-mono text-zinc-400">0 Accounts</span>
+                    </div>
+                    <div id="accountsGridFailed" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+                </div>
+
+            </div>
+
+        </main>
+    </div>
+
+    <!-- ENGINE SCRIPT -->
+    <script>
+        const UNIVERSAL_STORAGE_KEY = 'sb_prop_terminal_data';
+        let currentLedgerFilter = 'all';
+        let currentStatMode = 'all';
+        let timerInterval = null;
+        let userOverrodeSession = false;
+        
+        let calCurrentYear = new Date().getFullYear();
+        let calCurrentMonth = new Date().getMonth();
+
+        const SUBTYPES = {
+            'Prop Firm': [
+                'Funded Master (Payout)',
+                '2-Step • Phase 1',
+                '2-Step • Phase 2',
+                '1-Step Evaluation',
+                'Instant Funding'
+            ],
+            'Personal Live': [
+                'Standard Live',
+                'Raw / ECN Live'
+            ],
+            'Demo': [
+                'Prop Trial / Practice',
+                'Strategy Backtest'
+            ]
+        };
+
+        // --- DATE PARSING HELPER (LOCAL SAFE YYYY-MM-DD) ---
+        function parseLocalYmd(ymdStr) {
+            const [y, m, d] = ymdStr.split('-').map(Number);
+            return new Date(y, m - 1, d);
+        }
+
+        function formatLocalYmd(dateObj) {
+            const y = dateObj.getFullYear();
+            const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const d = String(dateObj.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        // Get Monday-to-Sunday bounds for any given YYYY-MM-DD date
+        function getCalendarWeekBounds(ymdStr) {
+            const d = parseLocalYmd(ymdStr);
+            const dayOfWeek = d.getDay(); // 0=Sun, 1=Mon ... 6=Sat
+            const diffToMonday = (dayOfWeek === 0) ? -6 : (1 - dayOfWeek);
+            
+            const weekStart = new Date(d);
+            weekStart.setDate(d.getDate() + diffToMonday);
+            
+            const weekEnd = new Date(weekStart);
+            weekEnd.setDate(weekStart.getDate() + 6);
+
+            const weekOfMonth = Math.ceil((d.getDate() + (new Date(d.getFullYear(), d.getMonth(), 1).getDay() || 7) - 1) / 7);
+
+            return {
+                startStr: formatLocalYmd(weekStart),
+                endStr: formatLocalYmd(weekEnd),
+                weekOfMonth
+            };
+        }
+
+        // --- REAL IST TIME & FOREX SERVER DAY ENGINE ---
+        function getIstNow() {
+            const now = new Date();
+            const istOffset = 5.5 * 60 * 60 * 1000;
+            const utc = now.getTime() + (now.getTimezoneOffset() * 60000);
+            return new Date(utc + istOffset);
+        }
+
+        function isWinterDelayActive(dateObj = getIstNow()) {
+            const m = dateObj.getMonth(); // 0=Jan ... 3=Apr ... 10=Nov, 11=Dec
+            return (m >= 10 || m <= 3);
+        }
+
+        function getTradingServerDayObj(istDate = getIstNow()) {
+            const isWinter = isWinterDelayActive(istDate);
+            const resetHour = isWinter ? 3 : 2;
+            const resetMin = 30;
+            const curMins = istDate.getHours() * 60 + istDate.getMinutes();
+            const resetMins = resetHour * 60 + resetMin;
+
+            const serverDate = new Date(istDate.getTime());
+            if (curMins < resetMins) {
+                serverDate.setDate(serverDate.getDate() - 1);
+            }
+            return serverDate;
+        }
+
+        function getRealTodayIso() {
+            const sDate = getTradingServerDayObj(getIstNow());
+            const y = sDate.getFullYear();
+            const m = String(sDate.getMonth() + 1).padStart(2, '0');
+            const d = String(sDate.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function getWeekKey(dateObj) {
+            const d = new Date(Date.UTC(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate()));
+            const dayNum = d.getUTCDay() || 7;
+            d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+            const yearStart = new Date(Date.UTC(d.getUTCFullYear(),0,1));
+            const weekNo = Math.ceil((((d - yearStart) / 86400000) + 1)/7);
+            return `${d.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
+        }
+
+        let state = {
+            activeAccountId: 'acc_default',
+            timer: {
+                date: getRealTodayIso(),
+                limitSeconds: 10800,
+                elapsedSeconds: 0,
+                isRunning: false
+            },
+            accounts: [
+                {
+                    id: 'acc_default',
+                    name: 'FundingPips 5K Master',
+                    category: 'Prop Firm',
+                    subType: 'Funded Master (Payout)',
+                    status: 'active',
+                    size: 5000,
+                    targetDollar: 150,
+                    targetDays: 5,
+                    preferredLot: 0.10,
+                    weeklyGoal: 150,
+                    propSplit: 0.80,
+                    lastWeekKey: getWeekKey(getTradingServerDayObj()),
+                    payouts: [],
+                    deposits: [],
+                    checkedDays: new Array(5).fill(false),
+                    trades: []
+                }
+            ]
+        };
+
+        function loadOrCreateData() {
+            const currentData = localStorage.getItem(UNIVERSAL_STORAGE_KEY);
+            if (currentData) {
+                try {
+                    const parsed = JSON.parse(currentData);
+                    if (parsed.accounts && parsed.accounts.length > 0) return parsed;
+                } catch (e) {}
+            }
+            return state;
+        }
+
+        function updateSeasonalSessionUI() {
+            const isWinter = isWinterDelayActive();
+            const seasonTag = document.getElementById('seasonShiftTag');
+            const serverBadge = document.getElementById('serverDayBadge');
+            const serverDayStr = getRealTodayIso();
+
+            if (seasonTag) {
+                if (isWinter) {
+                    seasonTag.innerText = "WINTER (NOV-APR +1H)";
+                    seasonTag.className = "text-[9px] font-mono px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 font-bold";
+                } else {
+                    seasonTag.innerText = "SUMMER (MAY-OCT)";
+                    seasonTag.className = "text-[9px] font-mono px-1.5 py-0.2 rounded bg-indigo-500/20 text-indigo-300 font-bold";
+                }
+            }
+
+            if (serverBadge) {
+                const resetLabel = isWinter ? "03:30 AM" : "02:30 AM";
+                serverBadge.innerText = `Server Day: ${serverDayStr} (Resets ${resetLabel} IST)`;
+            }
+
+            const sbCard = document.getElementById('sidebarKillzonesCard');
+            if (sbCard) {
+                if (isWinter) {
+                    sbCard.innerHTML = `
+                        <div class="flex items-center justify-between font-bold text-indigo-400 uppercase tracking-wider mb-1">
+                            <span class="flex items-center gap-1.5"><i data-lucide="zap" class="w-3.5 h-3.5"></i> ICT Windows (IST)</span>
+                            <span class="text-[9px] text-amber-400">Nov-Apr</span>
+                        </div>
+                        <div class="flex justify-between text-zinc-400"><span>Session Open:</span> <span class="mono text-zinc-300">04:30 AM</span></div>
+                        <div class="flex justify-between text-zinc-400"><span>Asia SB:</span> <span class="mono text-zinc-300">06:30 - 07:30 AM</span></div>
+                        <div class="flex justify-between text-zinc-400"><span>London SB:</span> <span class="mono text-zinc-300">01:30 - 02:30 PM</span></div>
+                        <div class="flex justify-between text-zinc-400"><span>NY AM SB:</span> <span class="mono text-emerald-400 font-semibold">08:30 - 09:30 PM</span></div>
+                        <div class="flex justify-between text-zinc-400"><span>NY PM SB:</span> <span class="mono text-zinc-300">12:30 - 01:30 AM</span></div>
+                        <div class="flex justify-between text-zinc-500 border-t border-indigo-500/15 pt-1 mt-1"><span>Day End / Reset:</span> <span class="mono text-amber-400">03:30 AM</span></div>
+                    `;
+                } else {
+                    sbCard.innerHTML = `
+                        <div class="flex items-center justify-between font-bold text-indigo-400 uppercase tracking-wider mb-1">
+                            <span class="flex items-center gap-1.5"><i data-lucide="zap" class="w-3.5 h-3.5"></i> ICT Windows (IST)</span>
+                            <span class="text-[9px] text-indigo-300">May-Oct</span>
+                        </div>
+                        <div class="flex justify-between text-zinc-400"><span>Session Open:</span> <span class="mono text-zinc-300">03:30 AM</span></div>
+                        <div class="flex justify-between text-zinc-400"><span>Asia SB:</span> <span class="mono text-zinc-300">05:30 - 06:30 AM</span></div>
+                        <div class="flex justify-between text-zinc-400"><span>London SB:</span> <span class="mono text-zinc-300">12:30 - 01:30 PM</span></div>
+                        <div class="flex justify-between text-zinc-400"><span>NY AM SB:</span> <span class="mono text-emerald-400 font-semibold">07:30 - 08:30 PM</span></div>
+                        <div class="flex justify-between text-zinc-400"><span>NY PM SB:</span> <span class="mono text-zinc-300">11:30 - 12:30 AM</span></div>
+                        <div class="flex justify-between text-zinc-500 border-t border-indigo-500/15 pt-1 mt-1"><span>Day End / Reset:</span> <span class="mono text-indigo-400">02:30 AM</span></div>
+                    `;
+                }
+            }
+
+            const sessionSelect = document.getElementById('tSession');
+            if (sessionSelect) {
+                const prevVal = sessionSelect.value;
+                if (isWinter) {
+                    sessionSelect.innerHTML = `
+                        <optgroup label="⚡ Silver Bullet Windows (Winter Nov-Apr)">
+                            <option value="Asia SB (06:30-07:30)">Asia SB (06:30 - 07:30 AM)</option>
+                            <option value="London SB (13:30-14:30)">London SB (01:30 - 02:30 PM)</option>
+                            <option value="NY AM SB (20:30-21:30)">NY AM SB (08:30 - 09:30 PM)</option>
+                            <option value="NY PM SB (00:30-01:30)">NY PM SB (12:30 - 01:30 AM)</option>
+                        </optgroup>
+                        <optgroup label="🌍 Major Killzones / Sessions">
+                            <option value="Asia Session">Asian Session / Killzone</option>
+                            <option value="London Session">London Session / Open</option>
+                            <option value="New York AM">New York AM Session</option>
+                            <option value="New York PM">New York PM / Close</option>
+                        </optgroup>
+                        <optgroup label="⚠️ Off-Hours / Other">
+                            <option value="Outside Window / Impulse">Outside Window / Off-Hours</option>
+                            <option value="Macro Sweep Setup">Macro Sweep / News Scalp</option>
+                        </optgroup>
+                    `;
+                } else {
+                    sessionSelect.innerHTML = `
+                        <optgroup label="⚡ Silver Bullet Windows (Summer May-Oct)">
+                            <option value="Asia SB (05:30-06:30)">Asia SB (05:30 - 06:30 AM)</option>
+                            <option value="London SB (12:30-13:30)">London SB (12:30 - 01:30 PM)</option>
+                            <option value="NY AM SB (19:30-20:30)">NY AM SB (07:30 - 08:30 PM)</option>
+                            <option value="NY PM SB (23:30-00:30)">NY PM SB (11:30 - 12:30 AM)</option>
+                        </optgroup>
+                        <optgroup label="🌍 Major Killzones / Sessions">
+                            <option value="Asia Session">Asian Session / Killzone</option>
+                            <option value="London Session">London Session / Open</option>
+                            <option value="New York AM">New York AM Session</option>
+                            <option value="New York PM">New York PM / Close</option>
+                        </optgroup>
+                        <optgroup label="⚠️ Off-Hours / Other">
+                            <option value="Outside Window / Impulse">Outside Window / Off-Hours</option>
+                            <option value="Macro Sweep Setup">Macro Sweep / News Scalp</option>
+                        </optgroup>
+                    `;
+                }
+                if (prevVal && Array.from(sessionSelect.options).some(o => o.value === prevVal)) {
+                    sessionSelect.value = prevVal;
+                }
+            }
+        }
+
+        function evaluateAccountStatus(acc) {
+            const tradingPnl = acc.trades.reduce((s, t) => s + t.pnl, 0);
+            const isPropEval = acc.category === 'Prop Firm' && !acc.subType.toLowerCase().includes('master') && !acc.subType.toLowerCase().includes('instant');
+
+            if (acc.status === 'passed' || acc.status === 'failed') {
+                return acc.status;
+            }
+
+            if (isPropEval && acc.targetDollar > 0 && tradingPnl >= acc.targetDollar) {
+                acc.status = 'passed';
+                return 'passed';
+            }
+
+            if (acc.category === 'Prop Firm') {
+                const maxDrawdownFloor = -(acc.size * 0.06);
+                if (tradingPnl <= maxDrawdownFloor) {
+                    acc.status = 'failed';
+                    return 'failed';
+                }
+            }
+
+            acc.status = 'active';
+            return 'active';
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const realToday = getRealTodayIso();
+            document.getElementById('tDate').value = realToday;
+            document.getElementById('statAnchorDate').value = realToday;
+            document.getElementById('statToDate').value = realToday;
+            const firstOfMonth = `${realToday.slice(0, 7)}-01`;
+            document.getElementById('statFromDate').value = firstOfMonth;
+
+            const serverNow = getTradingServerDayObj();
+            calCurrentYear = serverNow.getFullYear();
+            calCurrentMonth = serverNow.getMonth();
+
+            updateSeasonalSessionUI();
+            syncSubTypeOptions('new');
+            state = loadOrCreateData();
+
+            const currentWeekKey = getWeekKey(serverNow);
+
+            state.accounts.forEach(a => {
+                if (!a.category) a.category = 'Prop Firm';
+                if (!a.subType) a.subType = 'Funded Master (Payout)';
+                if (!a.preferredLot) a.preferredLot = 0.10;
+                if (!a.payouts) a.payouts = [];
+                if (!a.deposits) a.deposits = [];
+                if (!a.weeklyGoal) a.weeklyGoal = 150;
+                if (!a.propSplit) a.propSplit = (a.category === 'Personal Live') ? 1.00 : 0.80;
+                if (!a.targetDays) a.targetDays = 5;
+
+                if (a.trades) {
+                    a.trades.forEach(t => {
+                        if (t.tag === 'Liquidated / Blown') t.tag = 'Liquidity Sweep';
+                    });
+                }
+
+                evaluateAccountStatus(a);
+
+                if (a.lastWeekKey !== currentWeekKey) {
+                    a.lastWeekKey = currentWeekKey;
+                    a.checkedDays = new Array(a.targetDays).fill(false);
+                } else if (!a.checkedDays || a.checkedDays.length !== a.targetDays) {
+                    a.checkedDays = new Array(a.targetDays).fill(false);
+                }
+            });
+
+            if (!state.timer || state.timer.date !== realToday) {
+                state.timer = { date: realToday, limitSeconds: 10800, elapsedSeconds: 0, isRunning: false };
+            } else {
+                state.timer.isRunning = false;
+            }
+
+            document.getElementById('timerLimitSelect').value = state.timer.limitSeconds;
+            syncLoggerWithAccount();
+            saveState();
+            renderAll();
+            updateTimerUI();
+            startGatekeeperClock();
+            lucide.createIcons();
+        });
+
+        function saveState() {
+            localStorage.setItem(UNIVERSAL_STORAGE_KEY, JSON.stringify(state));
+        }
+
+        function getActiveAccount() {
+            let acc = state.accounts.find(a => a.id === state.activeAccountId);
+            if (!acc) {
+                acc = state.accounts[0];
+                state.activeAccountId = acc.id;
+            }
+            return acc;
+        }
+
+        // --- SESSION TIMER ENGINE ---
+        function toggleTimer() {
+            const remaining = state.timer.limitSeconds - state.timer.elapsedSeconds;
+            if (remaining <= 0) return alert("Aaj ke server day ka session time limit khatam ho chuka hai bhai!");
+
+            state.timer.isRunning = !state.timer.isRunning;
+            if (state.timer.isRunning) {
+                timerInterval = setInterval(() => {
+                    state.timer.elapsedSeconds++;
+                    updateTimerUI();
+                    if (state.timer.elapsedSeconds % 5 === 0) saveState();
+                    if (state.timer.elapsedSeconds >= state.timer.limitSeconds) {
+                        clearInterval(timerInterval);
+                        state.timer.isRunning = false;
+                        saveState();
+                        updateTimerUI();
+                        alert("🚨 TIME UP! Aapke trading hours poore ho gaye hain.");
+                    }
+                }, 1000);
+            } else {
+                clearInterval(timerInterval);
+                saveState();
+            }
+            updateTimerUI();
+        }
+
+        function changeTimerLimit(seconds) {
+            state.timer.limitSeconds = parseInt(seconds);
+            saveState();
+            updateTimerUI();
+        }
+
+        function resetTimer() {
+            if (confirm("Reset today's session timer back to start?")) {
+                clearInterval(timerInterval);
+                state.timer.isRunning = false;
+                state.timer.elapsedSeconds = 0;
+                saveState();
+                updateTimerUI();
+            }
+        }
+
+        function updateTimerUI() {
+            const rem = Math.max(0, state.timer.limitSeconds - state.timer.elapsedSeconds);
+            const hrs = String(Math.floor(rem / 3600)).padStart(2, '0');
+            const mins = String(Math.floor((rem % 3600) / 60)).padStart(2, '0');
+            const secs = String(rem % 60).padStart(2, '0');
+
+            const disp = document.getElementById('timerDisplay');
+            const btn = document.getElementById('btnTimerToggle');
+            const label = document.getElementById('timerStatusLabel');
+
+            disp.innerText = `${hrs}:${mins}:${secs}`;
+            disp.className = state.timer.isRunning ? "mono text-lg font-extrabold tracking-tight text-amber-400" : "mono text-lg font-extrabold tracking-tight text-emerald-400";
+            label.innerText = state.timer.isRunning ? "SESSION ON" : "TIME LEFT";
+
+            btn.innerHTML = state.timer.isRunning 
+                ? `<i data-lucide="pause" class="w-3.5 h-3.5"></i> <span>Pause</span>` 
+                : `<i data-lucide="play" class="w-3.5 h-3.5"></i> <span>Start</span>`;
+            lucide.createIcons();
+        }
+
+        // --- LIVE GATEKEEPER CLOCK & SEASON-AWARE SESSION AUTO-SYNC ---
+        function userManuallyChangedSession() {
+            userOverrodeSession = true;
+            const tag = document.getElementById('sessionLiveSyncTag');
+            if (tag) {
+                tag.innerText = "✍️ Manual Selection";
+                tag.className = "text-[9px] font-mono font-bold text-zinc-400";
+            }
+        }
+
+        let lastKnownServerDay = getRealTodayIso();
+
+        function startGatekeeperClock() {
+            function updateClock() {
+                const istDate = getIstNow();
+                const isWinter = isWinterDelayActive(istDate);
+                const currentServerDay = getRealTodayIso();
+
+                if (currentServerDay !== lastKnownServerDay) {
+                    const prevDateInput = document.getElementById('tDate').value;
+                    if (prevDateInput === lastKnownServerDay) {
+                        document.getElementById('tDate').value = currentServerDay;
+                    }
+                    lastKnownServerDay = currentServerDay;
+                    state.timer = { date: currentServerDay, limitSeconds: state.timer.limitSeconds, elapsedSeconds: 0, isRunning: false };
+                    clearInterval(timerInterval);
+                    updateSeasonalSessionUI();
+                    saveState();
+                    renderAll();
+                }
+
+                const hrs = istDate.getHours();
+                const mins = istDate.getMinutes();
+                const secs = istDate.getSeconds();
+                const timeMinutes = hrs * 60 + mins;
+
+                const timeStr = `${String(hrs).padStart(2,'0')}:${String(mins).padStart(2,'0')}:${String(secs).padStart(2,'0')}`;
+                document.getElementById('liveIstTime').innerText = `IST ${timeStr}`;
+
+                const badge = document.getElementById('activeWindowBadge');
+                const sessionSelect = document.getElementById('tSession');
+                const sessionSyncTag = document.getElementById('sessionLiveSyncTag');
+
+                let detectedLiveSession = "";
+                let isWindowActive = false;
+
+                if (isWinter) {
+                    if (timeMinutes >= 390 && timeMinutes <= 450) {
+                        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> ASIA SILVER BULLET ACTIVE`;
+                        badge.className = "text-xs font-extrabold text-emerald-400 flex items-center gap-1.5 justify-end mt-0.5";
+                        detectedLiveSession = "Asia SB (06:30-07:30)";
+                        isWindowActive = true;
+                    } else if (timeMinutes >= 810 && timeMinutes <= 870) {
+                        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> LONDON SILVER BULLET ACTIVE`;
+                        badge.className = "text-xs font-extrabold text-emerald-400 flex items-center gap-1.5 justify-end mt-0.5";
+                        detectedLiveSession = "London SB (13:30-14:30)";
+                        isWindowActive = true;
+                    } else if (timeMinutes >= 1230 && timeMinutes <= 1290) {
+                        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> NY AM SILVER BULLET ACTIVE`;
+                        badge.className = "text-xs font-extrabold text-emerald-400 flex items-center gap-1.5 justify-end mt-0.5";
+                        detectedLiveSession = "NY AM SB (20:30-21:30)";
+                        isWindowActive = true;
+                    } else if (timeMinutes >= 30 && timeMinutes <= 90) {
+                        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> NY PM SILVER BULLET ACTIVE`;
+                        badge.className = "text-xs font-extrabold text-emerald-400 flex items-center gap-1.5 justify-end mt-0.5";
+                        detectedLiveSession = "NY PM SB (00:30-01:30)";
+                        isWindowActive = true;
+                    } else if (timeMinutes >= 210 && timeMinutes < 270) {
+                        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-zinc-500"></span> DAILY ROLLOVER BREAK (03:30-04:30)`;
+                        badge.className = "text-xs font-bold text-amber-400 flex items-center gap-1.5 justify-end mt-0.5";
+                        detectedLiveSession = "Outside Window / Impulse";
+                        isWindowActive = false;
+                    } else {
+                        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-zinc-500"></span> NO ACTIVE WINDOW (OFF-HOURS)`;
+                        badge.className = "text-xs font-bold text-zinc-400 flex items-center gap-1.5 justify-end mt-0.5";
+                        detectedLiveSession = "Outside Window / Impulse";
+                        isWindowActive = false;
+                    }
+                } else {
+                    if (timeMinutes >= 330 && timeMinutes <= 390) {
+                        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> ASIA SILVER BULLET ACTIVE`;
+                        badge.className = "text-xs font-extrabold text-emerald-400 flex items-center gap-1.5 justify-end mt-0.5";
+                        detectedLiveSession = "Asia SB (05:30-06:30)";
+                        isWindowActive = true;
+                    } else if (timeMinutes >= 750 && timeMinutes <= 810) {
+                        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> LONDON SILVER BULLET ACTIVE`;
+                        badge.className = "text-xs font-extrabold text-emerald-400 flex items-center gap-1.5 justify-end mt-0.5";
+                        detectedLiveSession = "London SB (12:30-13:30)";
+                        isWindowActive = true;
+                    } else if (timeMinutes >= 1170 && timeMinutes <= 1230) {
+                        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> NY AM SILVER BULLET ACTIVE`;
+                        badge.className = "text-xs font-extrabold text-emerald-400 flex items-center gap-1.5 justify-end mt-0.5";
+                        detectedLiveSession = "NY AM SB (19:30-20:30)";
+                        isWindowActive = true;
+                    } else if (timeMinutes >= 1410 || timeMinutes <= 30) {
+                        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> NY PM SILVER BULLET ACTIVE`;
+                        badge.className = "text-xs font-extrabold text-emerald-400 flex items-center gap-1.5 justify-end mt-0.5";
+                        detectedLiveSession = "NY PM SB (23:30-00:30)";
+                        isWindowActive = true;
+                    } else if (timeMinutes >= 150 && timeMinutes < 210) {
+                        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-zinc-500"></span> DAILY ROLLOVER BREAK (02:30-03:30)`;
+                        badge.className = "text-xs font-bold text-amber-400 flex items-center gap-1.5 justify-end mt-0.5";
+                        detectedLiveSession = "Outside Window / Impulse";
+                        isWindowActive = false;
+                    } else {
+                        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-zinc-500"></span> NO ACTIVE WINDOW (OFF-HOURS)`;
+                        badge.className = "text-xs font-bold text-zinc-400 flex items-center gap-1.5 justify-end mt-0.5";
+                        detectedLiveSession = "Outside Window / Impulse";
+                        isWindowActive = false;
+                    }
+                }
+
+                if (sessionSelect && !userOverrodeSession) {
+                    if (sessionSelect.value !== detectedLiveSession) {
+                        sessionSelect.value = detectedLiveSession;
+                    }
+                    if (sessionSyncTag) {
+                        if (isWindowActive) {
+                            sessionSyncTag.innerText = "⚡ Live Synced";
+                            sessionSyncTag.className = "text-[9px] font-mono font-bold text-emerald-400";
+                        } else {
+                            sessionSyncTag.innerText = "⚠️ Off-Hours Auto-Detected";
+                            sessionSyncTag.className = "text-[9px] font-mono font-bold text-amber-400";
+                        }
+                    }
+                }
+            }
+            updateClock();
+            setInterval(updateClock, 1000);
+        }
+
+        function syncSubTypeOptions(mode, selectedVal = null) {
+            const catEl = document.getElementById(mode === 'new' ? 'newAccCategory' : 'editAccCategory');
+            const subEl = document.getElementById(mode === 'new' ? 'newAccSubType' : 'editAccSubType');
+            const list = SUBTYPES[catEl.value] || SUBTYPES['Prop Firm'];
+            subEl.innerHTML = list.map(item => `<option value="${item}">${item}</option>`).join('');
+            if (selectedVal && list.includes(selectedVal)) {
+                subEl.value = selectedVal;
+            }
+        }
+
+        function syncLoggerWithAccount() {
+            const acc = getActiveAccount();
+            const pref = acc.preferredLot || 0.10;
+            document.getElementById('tLots').value = pref;
+            const pinnedLbl = document.getElementById('pinnedLotLabel');
+            if (pinnedLbl) pinnedLbl.innerText = `(Pinned: ${pref})`;
+
+            const isLive = acc.category === 'Personal Live';
+            const depBtn = document.getElementById('headerDepositBtn');
+            if (isLive) depBtn.classList.remove('hidden');
+            else depBtn.classList.add('hidden');
+        }
+
+        function selectAssetPill(pair) {
+            document.getElementById('tAsset').value = pair;
+            document.querySelectorAll('.asset-pill').forEach(btn => {
+                if (btn.innerText === pair) {
+                    btn.className = "asset-pill py-2 px-2 rounded-xl text-xs font-bold border transition bg-indigo-600 text-white border-indigo-500 shadow-md shadow-indigo-600/20";
+                } else {
+                    btn.className = "asset-pill py-2 px-2 rounded-xl text-xs font-bold border transition bg-zinc-900/90 text-zinc-300 border-zinc-800 hover:border-zinc-700";
+                }
+            });
+        }
+
+        function selectDir(dir) {
+            document.getElementById('tDir').value = dir;
+            const bLong = document.getElementById('btnDirLong');
+            const bShort = document.getElementById('btnDirShort');
+            if (dir === 'LONG') {
+                bLong.className = "py-2 rounded-lg text-xs font-extrabold transition bg-emerald-500 text-zinc-950";
+                bShort.className = "py-2 rounded-lg text-xs font-extrabold transition text-zinc-400 hover:text-white";
+            } else {
+                bShort.className = "py-2 rounded-lg text-xs font-extrabold transition bg-red-500 text-white";
+                bLong.className = "py-2 rounded-lg text-xs font-extrabold transition text-zinc-400 hover:text-white";
+            }
+        }
+
+        function setLotVal(val) { document.getElementById('tLots').value = val; }
+
+        function saveCurrentAsPreferredLot() {
+            const val = parseFloat(document.getElementById('tLots').value);
+            if (isNaN(val) || val <= 0) return alert("Valid lot size dalo!");
+            const acc = getActiveAccount();
+            acc.preferredLot = val;
+            saveState();
+            syncLoggerWithAccount();
+            renderAll();
+        }
+
+        function quickEditPreferredLot() {
+            const acc = getActiveAccount();
+            const currentPref = acc.preferredLot || 0.10;
+            const input = prompt(`Set new Preferred Lot size for ${acc.name}:`, currentPref);
+            if (input === null) return;
+            const parsed = parseFloat(input);
+            if (isNaN(parsed) || parsed <= 0) {
+                return alert("Please enter a valid positive lot size (e.g. 0.05, 0.10, 0.25).");
+            }
+            acc.preferredLot = parsed;
+            saveState();
+            syncLoggerWithAccount();
+            renderAll();
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`view-${tabId}`).classList.remove('hidden');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.className = "nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-zinc-400 hover:text-white hover:bg-zinc-900/80 transition";
+            });
+            const activeBtn = document.getElementById(`nav-${tabId}`);
+            if (activeBtn) {
+                activeBtn.className = "nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition bg-indigo-600 text-white shadow-lg shadow-indigo-600/25";
+            }
+            renderAll();
+            lucide.createIcons();
+        }
+
+        function createAccount() {
+            const name = document.getElementById('newAccName').value.trim();
+            const category = document.getElementById('newAccCategory').value;
+            const subType = document.getElementById('newAccSubType').value;
+            const size = parseFloat(document.getElementById('newAccSize').value);
+            const target = parseFloat(document.getElementById('newAccTarget').value) || 150;
+            const preferredLot = parseFloat(document.getElementById('newAccLot').value) || 0.05;
+
+            if (!name || isNaN(size) || size <= 0) return alert("Valid Name aur Size dalo!");
+
+            const newAcc = {
+                id: 'acc_' + Date.now(),
+                name, category, subType, size,
+                status: 'active',
+                targetDollar: target,
+                targetDays: 5,
+                preferredLot,
+                weeklyGoal: target,
+                propSplit: (category === 'Personal Live') ? 1.00 : 0.80,
+                lastWeekKey: getWeekKey(getTradingServerDayObj()),
+                payouts: [],
+                deposits: [],
+                checkedDays: new Array(5).fill(false),
+                trades: []
+            };
+
+            state.accounts.push(newAcc);
+            state.activeAccountId = newAcc.id;
+            document.getElementById('newAccName').value = '';
+            saveState();
+            syncLoggerWithAccount();
+            switchTab('terminal');
+        }
+
+        function selectAccount(id) {
+            state.activeAccountId = id;
+            saveState();
+            syncLoggerWithAccount();
+            switchTab('terminal');
+        }
+
+        function setAccountStatus(id, newStatus, event) {
+            if (event) event.stopPropagation();
+            const acc = state.accounts.find(a => a.id === id);
+            if (!acc) return;
+            acc.status = newStatus;
+            saveState();
+            renderAll();
+            lucide.createIcons();
+        }
+
+        function openEditModal(id, event = null) {
+            if (event) event.stopPropagation();
+            const acc = state.accounts.find(a => a.id === id);
+            if (!acc) return;
+
+            document.getElementById('editAccId').value = acc.id;
+            document.getElementById('editAccName').value = acc.name;
+            document.getElementById('editAccCategory').value = acc.category || 'Prop Firm';
+            syncSubTypeOptions('edit', acc.subType);
+            document.getElementById('editAccStatus').value = acc.status || 'active';
+            document.getElementById('editAccSize').value = acc.size;
+            document.getElementById('editAccTarget').value = acc.targetDollar;
+            document.getElementById('editAccDays').value = acc.targetDays || 5;
+            document.getElementById('editAccLot').value = acc.preferredLot || 0.10;
+
+            document.getElementById('editAccountModal').classList.remove('hidden');
+        }
+
+        function closeEditModal() { document.getElementById('editAccountModal').classList.add('hidden'); }
+
+        function saveEditedAccount() {
+            const id = document.getElementById('editAccId').value;
+            const acc = state.accounts.find(a => a.id === id);
+            if (!acc) return;
+
+            const name = document.getElementById('editAccName').value.trim();
+            const size = parseFloat(document.getElementById('editAccSize').value);
+            const target = parseFloat(document.getElementById('editAccTarget').value);
+            const days = parseInt(document.getElementById('editAccDays').value) || 5;
+            const lot = parseFloat(document.getElementById('editAccLot').value) || 0.10;
+
+            if (!name || isNaN(size) || size <= 0) return alert("Valid details bharo!");
+
+            acc.name = name;
+            acc.category = document.getElementById('editAccCategory').value;
+            acc.subType = document.getElementById('editAccSubType').value;
+            acc.status = document.getElementById('editAccStatus').value;
+            acc.size = size;
+            acc.targetDollar = isNaN(target) ? 0 : target;
+            acc.preferredLot = lot;
+
+            if (acc.category === 'Personal Live') acc.propSplit = 1.00;
+
+            if (acc.targetDays !== days) {
+                acc.targetDays = days;
+                acc.checkedDays = new Array(days).fill(false);
+            }
+
+            saveState();
+            syncLoggerWithAccount();
+            closeEditModal();
+            renderAll();
+        }
+
+        function deleteAccount(id, event) {
+            event.stopPropagation();
+            if (state.accounts.length <= 1) return alert("Kam se kam 1 account hona zaroori hai!");
+            if (confirm("Delete this account and its records?")) {
+                state.accounts = state.accounts.filter(a => a.id !== id);
+                if (state.activeAccountId === id) state.activeAccountId = state.accounts[0].id;
+                saveState();
+                syncLoggerWithAccount();
+                renderAll();
+            }
+        }
+
+        // --- CAPITAL TOP-UP / RE-DEPOSIT ENGINE (ADD, EDIT, DELETE + CUSTOM DATE) ---
+        function openDepositModal(editId = null) {
+            const acc = getActiveAccount();
+            const totalTradingPnl = acc.trades.reduce((s, t) => s + t.pnl, 0);
+
+            document.getElementById('modalCurrentCapital').innerText = `$${acc.size.toLocaleString()}`;
+            document.getElementById('modalCurrentTradingPnl').innerText = `${totalTradingPnl >= 0 ? '+' : ''}$${totalTradingPnl.toFixed(2)}`;
+
+            if (editId) {
+                const existing = (acc.deposits || []).find(d => d.id === editId);
+                if (!existing) return;
+                document.getElementById('editingDepositId').value = String(existing.id);
+                document.getElementById('depositModalHeading').innerText = "Edit Capital Deposit";
+                document.getElementById('depositSubmitBtn').innerText = "Save Deposit Changes";
+                document.getElementById('depositInputDate').value = existing.date || getRealTodayIso();
+                document.getElementById('depositInputAmount').value = existing.amount;
+                document.getElementById('depositInputNote').value = existing.note || '';
+            } else {
+                document.getElementById('editingDepositId').value = "";
+                document.getElementById('depositModalHeading').innerText = "Add Capital / Re-Deposit";
+                document.getElementById('depositSubmitBtn').innerText = "Add to Balance";
+                document.getElementById('depositInputDate').value = getRealTodayIso();
+                document.getElementById('depositInputAmount').value = '';
+                document.getElementById('depositInputNote').value = '';
+            }
+
+            document.getElementById('depositModal').classList.remove('hidden');
+        }
+
+        function closeDepositModal() {
+            document.getElementById('depositModal').classList.add('hidden');
+            document.getElementById('editingDepositId').value = "";
+        }
+
+        function confirmDepositExecution() {
+            const acc = getActiveAccount();
+            const depositDate = document.getElementById('depositInputDate').value || getRealTodayIso();
+            const depositAmount = parseFloat(document.getElementById('depositInputAmount').value);
+            const note = document.getElementById('depositInputNote').value.trim();
+            const editIdRaw = document.getElementById('editingDepositId').value;
+
+            if (isNaN(depositAmount) || depositAmount <= 0) {
+                return alert("Valid deposit amount enter karo!");
+            }
+
+            if (!acc.deposits) acc.deposits = [];
+
+            if (editIdRaw) {
+                const target = acc.deposits.find(d => String(d.id) === editIdRaw);
+                if (target) {
+                    const delta = depositAmount - target.amount;
+                    acc.size = Math.max(0, acc.size + delta);
+                    target.date = depositDate;
+                    target.amount = depositAmount;
+                    target.newTotalSize = acc.size;
+                    target.note = note || 'Capital Top-Up / Re-Deposit';
+                }
+            } else {
+                acc.size += depositAmount;
+                acc.deposits.unshift({
+                    id: Date.now(),
+                    date: depositDate,
+                    amount: depositAmount,
+                    newTotalSize: acc.size,
+                    note: note || 'Capital Top-Up / Re-Deposit'
+                });
+            }
+
+            // Sort deposits newest first
+            acc.deposits.sort((a, b) => b.date.localeCompare(a.date));
+
+            saveState();
+            closeDepositModal();
+            renderAll();
+            lucide.createIcons();
+        }
+
+        function deleteDepositEntry(depId) {
+            const acc = getActiveAccount();
+            const target = (acc.deposits || []).find(d => d.id === depId);
+            if (!target) return;
+            if (!confirm(`Delete this $${target.amount.toFixed(2)} deposit entry from ${target.date}? Base capital will adjust back accordingly.`)) return;
+
+            acc.size = Math.max(0, acc.size - target.amount);
+            acc.deposits = acc.deposits.filter(d => d.id !== depId);
+            saveState();
+            renderAll();
+            lucide.createIcons();
+        }
+
+        function getMasterAndLiveAccounts() {
+            return state.accounts.filter(a => {
+                const isLive = a.category === 'Personal Live';
+                const isMaster = a.subType === 'Funded Master (Payout)' || (a.category === 'Prop Firm' && a.subType.toLowerCase().includes('master'));
+                return isLive || isMaster;
+            });
+        }
+
+        function getMaxWithdrawable(acc, excludePayoutId = null) {
+            const totalTradingPnl = acc.trades.reduce((s, t) => s + t.pnl, 0);
+            const totalPayouts = (acc.payouts || [])
+                .filter(p => String(p.id) !== String(excludePayoutId))
+                .reduce((s, p) => s + p.amount, 0);
+            const currentBalance = Math.max(0, acc.size + totalTradingPnl - totalPayouts);
+
+            if (acc.category === 'Personal Live') {
+                return currentBalance;
+            } else {
+                return Math.max(0, totalTradingPnl - totalPayouts);
+            }
+        }
+
+        // --- WITHDRAWAL / PAYOUT MODAL (ADD, EDIT, DELETE + CUSTOM DATE) ---
+        function openPayoutModal(editId = null) {
+            const acc = getActiveAccount();
+            const totalTradingPnl = acc.trades.reduce((s, t) => s + t.pnl, 0);
+            const totalPayoutsExcludingEdit = (acc.payouts || [])
+                .filter(p => String(p.id) !== String(editId))
+                .reduce((s, p) => s + p.amount, 0);
+            const currentBalance = Math.max(0, acc.size + totalTradingPnl - totalPayoutsExcludingEdit);
+            const maxWithdraw = getMaxWithdrawable(acc, editId);
+
+            if (!editId && maxWithdraw <= 0) {
+                return alert(acc.category === 'Personal Live' 
+                    ? "Account balance $0 hai, withdraw karne ke liye funds nahi hain!" 
+                    : "Abhi koi net profit available nahi hai payout request karne ke liye!");
+            }
+
+            const isLive = acc.category === 'Personal Live';
+            document.getElementById('modalAvailLabel').innerText = isLive ? "Max Withdrawable (Full Balance):" : "Available Profit For Payout:";
+            document.getElementById('modalAmountLabel').innerText = isLive ? "Amount ($)" : "Payout ($)";
+            document.getElementById('modalHelperHint').innerText = isLive 
+                ? "Personal Live: Aap pura balance withdraw kar sakte hain. Trading Net PnL intact rahega." 
+                : "Funded Master: Sirf profit made mein se payout deduct hoga, base capital untouched rahega.";
+
+            document.getElementById('modalAvailProfit').innerText = `$${maxWithdraw.toFixed(2)}`;
+            document.getElementById('modalCurrentBal').innerText = `$${currentBalance.toFixed(2)}`;
+
+            if (editId) {
+                const existing = (acc.payouts || []).find(p => p.id === editId);
+                if (!existing) return;
+                document.getElementById('editingPayoutId').value = String(existing.id);
+                document.getElementById('modalTitleLabel').innerText = isLive ? "Edit Personal Withdrawal" : "Edit Prop Payout Entry";
+                document.getElementById('payoutSubmitBtn').innerText = "Save Changes";
+                document.getElementById('payoutInputDate').value = existing.date || getRealTodayIso();
+                document.getElementById('payoutInputAmount').value = existing.amount;
+                document.getElementById('payoutInputNote').value = existing.note || '';
+            } else {
+                document.getElementById('editingPayoutId').value = "";
+                document.getElementById('modalTitleLabel').innerText = isLive ? "Personal Broker Withdrawal" : "Prop Firm Payout Request";
+                document.getElementById('payoutSubmitBtn').innerText = "Confirm Withdrawal";
+                document.getElementById('payoutInputDate').value = getRealTodayIso();
+                document.getElementById('payoutInputAmount').value = maxWithdraw.toFixed(2);
+                document.getElementById('payoutInputNote').value = '';
+            }
+
+            document.getElementById('payoutModal').classList.remove('hidden');
+        }
+
+        function closePayoutModal() {
+            document.getElementById('payoutModal').classList.add('hidden');
+            document.getElementById('editingPayoutId').value = "";
+        }
+
+        function confirmPayoutExecution() {
+            const acc = getActiveAccount();
+            const withdrawDate = document.getElementById('payoutInputDate').value || getRealTodayIso();
+            const withdrawAmount = parseFloat(document.getElementById('payoutInputAmount').value);
+            const note = document.getElementById('payoutInputNote').value.trim();
+            const editIdRaw = document.getElementById('editingPayoutId').value;
+            const maxWithdraw = getMaxWithdrawable(acc, editIdRaw || null);
+
+            if (isNaN(withdrawAmount) || withdrawAmount <= 0) {
+                return alert("Valid withdrawal amount enter karo!");
+            }
+            if (withdrawAmount > maxWithdraw + 0.001) {
+                return alert(`Aap maximum $${maxWithdraw.toFixed(2)} withdraw kar sakte hain!`);
+            }
+
+            if (!acc.payouts) acc.payouts = [];
+            const isLive = acc.category === 'Personal Live';
+            const splitRate = isLive ? 1.00 : (acc.propSplit || 0.80);
+            const takeHome = withdrawAmount * splitRate;
+
+            if (editIdRaw) {
+                const target = acc.payouts.find(p => String(p.id) === editIdRaw);
+                if (target) {
+                    target.date = withdrawDate;
+                    target.amount = withdrawAmount;
+                    target.takeHomeCut = takeHome;
+                    target.splitRate = splitRate;
+                    target.note = note || (isLive ? 'Personal Live Withdrawal' : 'Prop Firm Payout Processed');
+                }
+            } else {
+                acc.payouts.unshift({
+                    id: Date.now(),
+                    date: withdrawDate,
+                    amount: withdrawAmount,
+                    takeHomeCut: takeHome,
+                    splitRate: splitRate,
+                    note: note || (isLive ? 'Personal Live Withdrawal' : 'Prop Firm Payout Processed')
+                });
+            }
+
+            // Sort payouts newest first
+            acc.payouts.sort((a, b) => b.date.localeCompare(a.date));
+
+            saveState();
+            closePayoutModal();
+            renderAll();
+            lucide.createIcons();
+        }
+
+        function deletePayoutEntry(payoutId) {
+            const acc = getActiveAccount();
+            const target = (acc.payouts || []).find(p => p.id === payoutId);
+            if (!target) return;
+            if (!confirm(`Delete this $${target.amount.toFixed(2)} withdrawal entry from ${target.date}? Your balance will restore automatically.`)) return;
+
+            acc.payouts = acc.payouts.filter(p => p.id !== payoutId);
+            saveState();
+            renderAll();
+            lucide.createIcons();
+        }
+
+        function switchPayoutDeskAccount(accId) {
+            state.activeAccountId = accId;
+            saveState();
+            syncLoggerWithAccount();
+            renderAll();
+        }
+
+        function saveMasterDeskSettings() {
+            const acc = getActiveAccount();
+            const goal = parseFloat(document.getElementById('pdWeeklyGoalInput').value) || 150;
+            const split = parseFloat(document.getElementById('pdSplitSelect').value) || 0.80;
+            acc.weeklyGoal = goal;
+            if (acc.category !== 'Personal Live') {
+                acc.propSplit = split;
+            } else {
+                acc.propSplit = 1.00;
+            }
+            saveState();
+            renderAll();
+        }
+
+        // --- 1-CLICK DISCIPLINE WIN ($0 LOGGER) ---
+        function logDisciplineWin() {
+            const acc = getActiveAccount();
+            const date = document.getElementById('tDate').value;
+
+            acc.trades.unshift({
+                id: Date.now(),
+                date,
+                asset: 'NO TRADE',
+                dir: 'FLAT',
+                session: 'All SB Windows',
+                lots: 0,
+                pnl: 0.00,
+                tag: 'Discipline Win',
+                note: 'Market conditions junk. Followed rules & protected capital 100%.'
+            });
+
+            saveState();
+            renderAll();
+            alert("🎯 PRO-TRADER MOVE!\n$0 Discipline Win logged. Capital protected, laptop band karo!");
+        }
+
+        // --- DUAL DRAWDOWN CALCULATION ---
+        function calculateDrawdownVitals(acc, realTodayStr, selectedDateStr) {
+            const initialBalance = acc.size;
+            const totalPayouts = (acc.payouts || []).reduce((s, p) => s + p.amount, 0);
+
+            const priorTradesPnl = acc.trades
+                .filter(t => t.date < realTodayStr)
+                .reduce((s, t) => s + t.pnl, 0);
+
+            const dayStartBalance = initialBalance + priorTradesPnl - totalPayouts;
+            const dynamicDailyCap = dayStartBalance * 0.03;
+
+            const realTodayTrades = acc.trades.filter(t => t.date === realTodayStr && t.asset !== 'NO TRADE');
+            const realTodayPnl = acc.trades.filter(t => t.date === realTodayStr).reduce((s, t) => s + t.pnl, 0);
+            const todayLossAmount = realTodayPnl < 0 ? Math.abs(realTodayPnl) : 0;
+            const dayBufferRemaining = Math.max(0, dynamicDailyCap - todayLossAmount);
+            const dayLossPctUsed = dynamicDailyCap > 0 ? Math.min(100, (todayLossAmount / dynamicDailyCap) * 100) : 0;
+
+            const selectedDateRealTrades = acc.trades.filter(t => t.date === selectedDateStr && t.asset !== 'NO TRADE');
+
+            const staticMaxCap = initialBalance * 0.06;
+            const hardBreachFloor = initialBalance - staticMaxCap;
+
+            const currentTotalTradingPnl = acc.trades.reduce((s, t) => s + t.pnl, 0);
+            const currentNetBalance = initialBalance + currentTotalTradingPnl - totalPayouts;
+
+            const distanceToHardBreach = Math.max(0, currentNetBalance - hardBreachFloor);
+            const totalMaxLossAmount = Math.max(0, initialBalance - currentNetBalance);
+            const maxLossPctUsed = Math.min(100, (totalMaxLossAmount / staticMaxCap) * 100);
+
+            return {
+                dayStartBalance,
+                dynamicDailyCap,
+                realTodayPnl,
+                todayLossAmount,
+                dayBufferRemaining,
+                dayLossPctUsed,
+                staticMaxCap,
+                hardBreachFloor,
+                currentNetBalance,
+                distanceToHardBreach,
+                totalMaxLossAmount,
+                maxLossPctUsed,
+                realTodayTradeCount: realTodayTrades.length,
+                selectedDateTradeCount: selectedDateRealTrades.length
+            };
+        }
+
+        function getAdaptiveMetrics(acc) {
+            const totalTradingPnl = acc.trades.reduce((s, t) => s + t.pnl, 0);
+            const totalPayouts = (acc.payouts || []).reduce((s, p) => s + p.amount, 0);
+            const pureTradingPnl = totalTradingPnl;
+
+            const baseDailyGoal = acc.targetDays > 0 ? (acc.targetDollar / acc.targetDays) : 0;
+            const remainingToPass = Math.max(0, acc.targetDollar - pureTradingPnl);
+
+            let effectiveDailyGoal = baseDailyGoal;
+            let isDrawdownMode = false;
+
+            if (pureTradingPnl < 0) {
+                isDrawdownMode = true;
+                effectiveDailyGoal = (acc.targetDollar + Math.abs(pureTradingPnl)) / (acc.targetDays || 5);
+            } else {
+                effectiveDailyGoal = baseDailyGoal;
+            }
+
+            return {
+                totalTradingPnl,
+                totalPayouts,
+                pureTradingPnl,
+                baseDailyGoal,
+                effectiveDailyGoal,
+                remainingToPass,
+                isDrawdownMode
+            };
+        }
+
+        function checkAndAutoTickRoadmap(acc) {
+            const metrics = getAdaptiveMetrics(acc);
+            if (metrics.baseDailyGoal <= 0) return;
+
+            if (metrics.pureTradingPnl <= 0) {
+                for (let i = 0; i < acc.targetDays; i++) {
+                    acc.checkedDays[i] = false;
+                }
+                return;
+            }
+
+            const milestonesReached = Math.min(acc.targetDays, Math.floor(metrics.pureTradingPnl / metrics.baseDailyGoal));
+            for (let i = 0; i < acc.targetDays; i++) {
+                acc.checkedDays[i] = (i < milestonesReached);
+            }
+        }
+
+        function resetWeeklyCycleManual() {
+            if (confirm("Reset current week's roadmap checklist to Day 1 fresh start?")) {
+                const acc = getActiveAccount();
+                acc.lastWeekKey = getWeekKey(getTradingServerDayObj());
+                acc.checkedDays = new Array(acc.targetDays || 5).fill(false);
+                saveState();
+                renderAll();
+                alert("Weekly roadmap cycle reset!");
+            }
+        }
+
+        function logTrade() {
+            const acc = getActiveAccount();
+            const date = document.getElementById('tDate').value;
+            const asset = document.getElementById('tAsset').value;
+            const dir = document.getElementById('tDir').value;
+            const session = document.getElementById('tSession').value;
+            const lots = parseFloat(document.getElementById('tLots').value) || acc.preferredLot || 0.10;
+            const pnl = parseFloat(document.getElementById('tPnl').value);
+            const tag = document.getElementById('tTag').value;
+            const note = document.getElementById('tNote').value.trim();
+
+            if (!date || isNaN(pnl)) return alert("Net PnL ($) enter karo!");
+
+            acc.trades.unshift({
+                id: Date.now(),
+                date, asset, dir, session, lots, pnl, tag, note
+            });
+
+            evaluateAccountStatus(acc);
+            checkAndAutoTickRoadmap(acc);
+
+            document.getElementById('tPnl').value = '';
+            document.getElementById('tNote').value = '';
+            document.getElementById('tLots').value = acc.preferredLot || lots;
+            userOverrodeSession = false;
+            saveState();
+            renderAll();
+        }
+
+        function editTradePnlInline(tradeId) {
+            const acc = getActiveAccount();
+            const t = acc.trades.find(x => x.id === tradeId);
+            if (!t) return;
+            const newVal = prompt(`Edit Net PnL ($) for ${t.asset}:`, t.pnl);
+            if (newVal === null) return;
+            const parsed = parseFloat(newVal);
+            if (!isNaN(parsed)) {
+                t.pnl = parsed;
+                evaluateAccountStatus(acc);
+                checkAndAutoTickRoadmap(acc);
+                saveState();
+                renderAll();
+            }
+        }
+
+        function deleteTrade(tradeId) {
+            const acc = getActiveAccount();
+            acc.trades = acc.trades.filter(t => t.id !== tradeId);
+            evaluateAccountStatus(acc);
+            checkAndAutoTickRoadmap(acc);
+            saveState();
+            renderAll();
+        }
+
+        function saveTargetPlan() {
+            const acc = getActiveAccount();
+            const targetDollar = parseFloat(document.getElementById('calcTargetDollar').value);
+            const targetDays = parseInt(document.getElementById('calcTargetDays').value);
+
+            if (isNaN(targetDollar) || targetDollar <= 0 || isNaN(targetDays) || targetDays <= 0) {
+                return alert("Valid Target ($) aur Days dalo.");
+            }
+
+            acc.targetDollar = targetDollar;
+            acc.targetDays = targetDays;
+            acc.checkedDays = new Array(targetDays).fill(false);
+
+            checkAndAutoTickRoadmap(acc);
+            saveState();
+            renderAll();
+        }
+
+        function toggleRoadmapDay(idx) {
+            const acc = getActiveAccount();
+            acc.checkedDays[idx] = !acc.checkedDays[idx];
+            saveState();
+            renderAll();
+        }
+
+        function setLedgerFilter(filterType) {
+            currentLedgerFilter = filterType;
+            document.querySelectorAll('.flt-btn').forEach(b => {
+                b.className = "flt-btn px-2.5 py-1 rounded-lg text-[10px] font-bold text-zinc-400 hover:text-white transition";
+            });
+            const activeBtn = document.getElementById(`flt-${filterType}`);
+            if (activeBtn) {
+                activeBtn.className = "flt-btn px-2.5 py-1 rounded-lg text-[10px] font-bold bg-indigo-600 text-white transition";
+            }
+            renderTradeLedgerTable(getActiveAccount(), document.getElementById('tDate').value);
+        }
+
+        // --- CALENDAR-ALIGNED FILTER ENGINE (EXACT WEEK & EXACT MONTH) ---
+        function filterTradesByRange(trades, selectedDateStr) {
+            if (currentLedgerFilter === 'all') return trades;
+            const selectedDate = parseLocalYmd(selectedDateStr);
+
+            if (currentLedgerFilter === 'daily') {
+                return trades.filter(t => t.date === selectedDateStr);
+            } else if (currentLedgerFilter === 'weekly') {
+                const { startStr, endStr } = getCalendarWeekBounds(selectedDateStr);
+                return trades.filter(t => t.date >= startStr && t.date <= endStr);
+            } else if (currentLedgerFilter === 'monthly') {
+                const monthPrefix = selectedDateStr.slice(0, 7);
+                return trades.filter(t => t.date.startsWith(monthPrefix));
+            } else if (currentLedgerFilter === '3months') {
+                const start3M = new Date(selectedDate.getFullYear(), selectedDate.getMonth() - 2, 1);
+                const end3M = new Date(selectedDate.getFullYear(), selectedDate.getMonth() + 1, 0);
+                const startStr = formatLocalYmd(start3M);
+                const endStr = formatLocalYmd(end3M);
+                return trades.filter(t => t.date >= startStr && t.date <= endStr);
+            }
+            return trades;
+        }
+
+        function renderTradeLedgerTable(acc, selectedDateStr) {
+            const filteredTrades = filterTradesByRange(acc.trades, selectedDateStr);
+            const filteredPnl = filteredTrades.reduce((s, t) => s + t.pnl, 0);
+
+            const selectedDateObj = parseLocalYmd(selectedDateStr);
+            const monthName = selectedDateObj.toLocaleString('default', { month: 'long', year: 'numeric' });
+            const { startStr, endStr, weekOfMonth } = getCalendarWeekBounds(selectedDateStr);
+
+            const summaryEl = document.getElementById('filterSummaryText');
+            const rangeLabels = {
+                'daily': `Selected Day (${selectedDateStr})`,
+                'weekly': `Week ${weekOfMonth} (${startStr} to ${endStr})`,
+                'monthly': `${monthName} (Full Calendar Month)`,
+                '3months': `3-Month Quarter Ending ${monthName}`,
+                'all': 'All Time History'
+            };
+            summaryEl.innerHTML = `${rangeLabels[currentLedgerFilter]} • <span class="font-mono font-bold ${filteredPnl >= 0 ? 'text-emerald-400' : 'text-red-400'}">${filteredPnl >= 0 ? '+' : ''}$${filteredPnl.toFixed(2)} (${filteredTrades.length} records)</span>`;
+
+            const tbody = document.getElementById('tradeTableBody');
+            tbody.innerHTML = '';
+            if (filteredTrades.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-zinc-500">Is timeframe filter ke andar koi record nahi mila.</td></tr>`;
+            } else {
+                filteredTrades.forEach(t => {
+                    const isDiscipline = t.asset === 'NO TRADE';
+                    const isSweep = t.tag === 'Liquidity Sweep';
+                    const isWin = t.pnl >= 0;
+                    const tr = document.createElement('tr');
+                    tr.className = isDiscipline ? "bg-emerald-500/5 hover:bg-emerald-500/10 transition" : "hover:bg-indigo-500/5 transition";
+                    
+                    let tagBadgeClass = "bg-zinc-900 border border-zinc-800 text-zinc-300";
+                    if (isSweep) tagBadgeClass = "bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 font-semibold";
+                    else if (isDiscipline) tagBadgeClass = "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30";
+
+                    tr.innerHTML = `
+                        <td class="py-3 px-2 mono text-zinc-400">${t.date}</td>
+                        <td class="py-3 px-2">
+                            <span class="font-bold ${isDiscipline ? 'text-emerald-400' : 'text-white'}">${t.asset}</span>
+                            <span class="ml-1.5 text-[10px] px-1.5 py-0.5 rounded font-bold ${isDiscipline ? 'bg-emerald-500/20 text-emerald-300' : (t.dir === 'LONG' ? 'bg-emerald-500/10 text-emerald-400' : 'bg-red-500/10 text-red-400')}">${t.dir}</span>
+                            <div class="text-[11px] text-zinc-400 font-medium">${t.session || 'NY AM SB'} ${t.note ? '• <span class="text-zinc-500">' + t.note + '</span>' : ''}</div>
+                        </td>
+                        <td class="py-3 px-2 mono text-zinc-300">${t.lots || '-'}</td>
+                        <td class="py-3 px-2"><span class="px-2 py-1 rounded-lg ${tagBadgeClass} text-[11px]">${t.tag}</span></td>
+                        <td onclick="${isDiscipline ? '' : 'editTradePnlInline(' + t.id + ')'}" title="${isDiscipline ? '' : 'Click to Edit'}" class="py-3 px-2 mono font-bold text-right ${isDiscipline ? 'text-emerald-400' : (isWin ? 'text-emerald-400 cursor-pointer underline decoration-dashed' : 'text-red-400 cursor-pointer underline decoration-dashed')}">${isWin ? '+' : ''}$${t.pnl.toFixed(2)}</td>
+                        <td class="py-3 px-1 text-right">
+                            <button onclick="deleteTrade(${t.id})" class="text-zinc-600 hover:text-red-400 p-1">✖</button>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            }
+        }
+
+        // --- STATISTICAL ANALYSIS ENGINE ---
+        function setStatMode(mode) {
+            currentStatMode = mode;
+            document.querySelectorAll('.stat-mode-btn').forEach(btn => {
+                btn.className = "stat-mode-btn px-3 py-1.5 rounded-lg text-xs font-bold text-zinc-400 hover:text-white transition";
+            });
+            const active = document.getElementById(`stat-btn-${mode}`);
+            if (active) {
+                active.className = "stat-mode-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white transition";
+            }
+
+            const controlsWrap = document.getElementById('statDateControls');
+            const singleBox = document.getElementById('statSingleDateBox');
+            const customBox = document.getElementById('statCustomRangeBox');
+
+            if (mode === 'all') {
+                controlsWrap.classList.add('hidden');
+            } else {
+                controlsWrap.classList.remove('hidden');
+                if (mode === 'custom') {
+                    singleBox.classList.add('hidden');
+                    customBox.classList.remove('hidden');
+                } else {
+                    customBox.classList.add('hidden');
+                    singleBox.classList.remove('hidden');
+                }
+            }
+            renderStatisticalAnalysis(getActiveAccount());
+        }
+
+        function renderBreakdownList(containerId, mapObj) {
+            const container = document.getElementById(containerId);
+            const entries = Object.entries(mapObj).sort((a, b) => b[1].pnl - a[1].pnl);
+            if (entries.length === 0) {
+                container.innerHTML = `<div class="text-zinc-500 py-4 text-center">No trade data in this date range.</div>`;
+                return;
+            }
+            container.innerHTML = entries.map(([label, stats]) => {
+                const wr = stats.count > 0 ? Math.round((stats.wins / stats.count) * 100) : 0;
+                const pnlColor = stats.pnl >= 0 ? 'text-emerald-400' : 'text-red-400';
+                return `
+                    <div class="bg-zinc-950/60 p-3 rounded-xl border border-indigo-500/15 space-y-1.5">
+                        <div class="flex items-center justify-between">
+                            <span class="font-bold text-zinc-200 truncate max-w-[160px]" title="${label}">${label}</span>
+                            <span class="mono font-extrabold ${pnlColor}">${stats.pnl >= 0 ? '+' : ''}$${stats.pnl.toFixed(2)}</span>
+                        </div>
+                        <div class="flex items-center justify-between text-[10px] font-mono text-zinc-400">
+                            <span>${stats.count} trades (${stats.wins}W / ${stats.losses}L)</span>
+                            <span class="${wr >= 50 ? 'text-emerald-400' : 'text-amber-400'} font-bold">${wr}% WR</span>
+                        </div>
+                        <div class="w-full h-1.5 bg-zinc-900 rounded-full overflow-hidden">
+                            <div class="h-full ${wr >= 50 ? 'bg-emerald-500' : 'bg-amber-500'}" style="width: ${wr}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderStatisticalAnalysis(acc) {
+            const anchorStr = document.getElementById('statAnchorDate').value || getRealTodayIso();
+            const fromStr = document.getElementById('statFromDate').value || anchorStr;
+            const toStr = document.getElementById('statToDate').value || anchorStr;
+
+            let scopedTrades = [];
+            let subtitle = "Showing full account statistics";
+
+            if (currentStatMode === 'all') {
+                scopedTrades = acc.trades;
+                subtitle = `All Time History (${acc.name})`;
+            } else if (currentStatMode === 'daily') {
+                scopedTrades = acc.trades.filter(t => t.date === anchorStr);
+                subtitle = `Specific Date: ${anchorStr}`;
+            } else if (currentStatMode === 'weekly') {
+                const { startStr, endStr, weekOfMonth } = getCalendarWeekBounds(anchorStr);
+                scopedTrades = acc.trades.filter(t => t.date >= startStr && t.date <= endStr);
+                subtitle = `Week ${weekOfMonth} (${startStr} to ${endStr})`;
+            } else if (currentStatMode === 'monthly') {
+                const monthPrefix = anchorStr.slice(0, 7);
+                const mName = parseLocalYmd(anchorStr).toLocaleString('default', { month: 'long', year: 'numeric' });
+                scopedTrades = acc.trades.filter(t => t.date.startsWith(monthPrefix));
+                subtitle = `Calendar Month: ${mName}`;
+            } else if (currentStatMode === 'custom') {
+                const low = fromStr <= toStr ? fromStr : toStr;
+                const high = fromStr <= toStr ? toStr : fromStr;
+                scopedTrades = acc.trades.filter(t => t.date >= low && t.date <= high);
+                subtitle = `Custom Range: ${low} → ${high}`;
+            }
+
+            document.getElementById('statRangeSubtitle').innerText = subtitle;
+
+            const disciplineDays = scopedTrades.filter(t => t.asset === 'NO TRADE').length;
+            const realTrades = scopedTrades.filter(t => t.asset !== 'NO TRADE');
+
+            const wins = realTrades.filter(t => t.pnl > 0);
+            const losses = realTrades.filter(t => t.pnl < 0);
+            const breakevens = realTrades.filter(t => t.pnl === 0);
+
+            const netPnl = realTrades.reduce((s, t) => s + t.pnl, 0);
+            const grossWin = wins.reduce((s, t) => s + t.pnl, 0);
+            const grossLoss = Math.abs(losses.reduce((s, t) => s + t.pnl, 0));
+
+            const winRate = realTrades.length > 0 ? (wins.length / realTrades.length) * 100 : 0;
+            const profitFactor = grossLoss > 0 ? (grossWin / grossLoss) : (grossWin > 0 ? Infinity : 0);
+            const avgWin = wins.length > 0 ? (grossWin / wins.length) : 0;
+            const avgLoss = losses.length > 0 ? (grossLoss / losses.length) : 0;
+            const rrRatio = avgLoss > 0 ? (avgWin / avgLoss) : 0;
+            const expectancy = realTrades.length > 0 ? (netPnl / realTrades.length) : 0;
+
+            const bestTrade = realTrades.length > 0 ? Math.max(...realTrades.map(t => t.pnl)) : 0;
+            const worstTrade = realTrades.length > 0 ? Math.min(...realTrades.map(t => t.pnl)) : 0;
+
+            const longs = realTrades.filter(t => t.dir === 'LONG').length;
+            const shorts = realTrades.filter(t => t.dir === 'SHORT').length;
+
+            const netEl = document.getElementById('statNetPnl');
+            netEl.innerText = `${netPnl >= 0 ? '+' : ''}$${netPnl.toFixed(2)}`;
+            netEl.className = `mono text-2xl font-extrabold mt-2 ${netPnl >= 0 ? 'text-emerald-400' : 'text-red-400'}`;
+
+            document.getElementById('statTradeCountPill').innerText = `${realTrades.length} Trades`;
+            document.getElementById('statWinLossSplit').innerText = `${wins.length} Wins • ${losses.length} Losses • ${breakevens.length} BE`;
+
+            document.getElementById('statWinRate').innerText = `${winRate.toFixed(1)}%`;
+            document.getElementById('statWinRateBar').style.width = `${winRate}%`;
+
+            document.getElementById('statProfitFactor').innerText = profitFactor === Infinity ? '∞' : profitFactor.toFixed(2);
+            document.getElementById('statGrossBreakdown').innerText = `Gross Win: +$${grossWin.toFixed(2)} • Gross Loss: -$${grossLoss.toFixed(2)}`;
+
+            document.getElementById('statAvgWin').innerText = `+$${avgWin.toFixed(2)}`;
+            document.getElementById('statAvgLoss').innerText = `-$${avgLoss.toFixed(2)}`;
+            document.getElementById('statRRRatio').innerText = `Realized R:R = ${rrRatio.toFixed(2)} : 1`;
+
+            const expEl = document.getElementById('statExpectancy');
+            expEl.innerText = `${expectancy >= 0 ? '+' : ''}$${expectancy.toFixed(2)} / trade`;
+            expEl.className = `mono text-2xl font-extrabold mt-2 ${expectancy >= 0 ? 'text-emerald-400' : 'text-red-400'}`;
+            document.getElementById('statDisciplineCount').innerText = `${disciplineDays} Discipline ($0) Days Saved`;
+
+            document.getElementById('statBestTrade').innerText = `${bestTrade >= 0 ? '+' : ''}$${bestTrade.toFixed(2)}`;
+            document.getElementById('statWorstTrade').innerText = `${worstTrade >= 0 ? '+' : ''}$${worstTrade.toFixed(2)}`;
+            document.getElementById('statLongShortSplit').innerText = `Longs: ${longs} • Shorts: ${shorts}`;
+
+            const pairMap = {};
+            const sessionMap = {};
+            const tagMap = {};
+
+            realTrades.forEach(t => {
+                if (!pairMap[t.asset]) pairMap[t.asset] = { count: 0, wins: 0, losses: 0, pnl: 0 };
+                pairMap[t.asset].count++;
+                pairMap[t.asset].pnl += t.pnl;
+                if (t.pnl > 0) pairMap[t.asset].wins++;
+                else if (t.pnl < 0) pairMap[t.asset].losses++;
+
+                const sess = t.session || 'Unspecified';
+                if (!sessionMap[sess]) sessionMap[sess] = { count: 0, wins: 0, losses: 0, pnl: 0 };
+                sessionMap[sess].count++;
+                sessionMap[sess].pnl += t.pnl;
+                if (t.pnl > 0) sessionMap[sess].wins++;
+                else if (t.pnl < 0) sessionMap[sess].losses++;
+
+                const tg = t.tag || 'Untagged';
+                if (!tagMap[tg]) tagMap[tg] = { count: 0, wins: 0, losses: 0, pnl: 0 };
+                tagMap[tg].count++;
+                tagMap[tg].pnl += t.pnl;
+                if (t.pnl > 0) tagMap[tg].wins++;
+                else if (t.pnl < 0) tagMap[tg].losses++;
+            });
+
+            renderBreakdownList('statPairBreakdown', pairMap);
+            renderBreakdownList('statSessionBreakdown', sessionMap);
+            renderBreakdownList('statTagBreakdown', tagMap);
+        }
+
+        // --- MASTER RENDER ---
+        function renderAll() {
+            const acc = getActiveAccount();
+            const selectedDateStr = document.getElementById('tDate').value;
+            const realTodayStr = getRealTodayIso();
+            const isLiveAccount = acc.category === 'Personal Live';
+
+            document.getElementById('headerAccName').innerText = `${acc.name} ($${acc.size.toLocaleString()})`;
+            document.getElementById('headerAccCategory').innerText = isLiveAccount ? 'LIVE' : (acc.category === 'Demo' ? 'DEMO' : 'PROP');
+            document.getElementById('headerAccSubType').innerText = acc.subType || 'Funded Master';
+            document.getElementById('kpiTypeTag').innerText = acc.subType || 'Funded Master';
+
+            // Hide Drawdown Defense on Personal Live accounts; Show on Prop Firm / Demo
+            const ddSection = document.getElementById('drawdownDefenseSection');
+            if (ddSection) {
+                if (isLiveAccount) ddSection.classList.add('hidden');
+                else ddSection.classList.remove('hidden');
+            }
+
+            checkAndAutoTickRoadmap(acc);
+
+            const metrics = getAdaptiveMetrics(acc);
+            const dd = calculateDrawdownVitals(acc, realTodayStr, selectedDateStr);
+
+            const tradeCountBadge = document.getElementById('kpiTradesCountBadge');
+            tradeCountBadge.innerText = `${dd.realTodayTradeCount} / 2 Today`;
+            if (dd.realTodayTradeCount >= 2) {
+                tradeCountBadge.className = "text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-400 font-mono font-bold border border-amber-500/30";
+            } else {
+                tradeCountBadge.className = "text-[10px] px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-300 font-mono";
+            }
+
+            const lockoutBanner = document.getElementById('dailyLockoutBanner');
+            const warnTitle = document.getElementById('dailyWarnTitle');
+            if (dd.selectedDateTradeCount >= 2) {
+                warnTitle.innerText = `CAUTION: ${dd.selectedDateTradeCount} TRADES LOGGED ON ${selectedDateStr}`;
+                lockoutBanner.classList.remove('hidden');
+            } else {
+                lockoutBanner.classList.add('hidden');
+            }
+
+            document.getElementById('kpiBalance').innerText = `$${dd.currentNetBalance.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+            document.getElementById('kpiStartSize').innerText = `Capital: $${acc.size.toLocaleString()} • Pref Lot: ${acc.preferredLot || 0.10}`;
+            const pinnedLbl = document.getElementById('pinnedLotLabel');
+            if (pinnedLbl) pinnedLbl.innerText = `(Pinned: ${acc.preferredLot || 0.10})`;
+
+            const todayEl = document.getElementById('kpiTodayPnl');
+            todayEl.innerText = `${dd.realTodayPnl >= 0 ? '+' : ''}$${dd.realTodayPnl.toFixed(2)}`;
+            todayEl.className = `mono text-2xl font-extrabold mt-2 ${dd.realTodayPnl > 0 ? 'text-emerald-400' : (dd.realTodayPnl < 0 ? 'text-red-400' : 'text-white')}`;
+            
+            const goalSubEl = document.getElementById('kpiTodayGoalSub');
+            goalSubEl.innerText = `Target Today: $${metrics.effectiveDailyGoal.toFixed(2)} ${metrics.isDrawdownMode ? '(Recovery Buffer)' : '(Fixed)'}`;
+            goalSubEl.className = `text-xs font-medium mt-1 ${metrics.isDrawdownMode ? 'text-amber-400 font-bold' : 'text-indigo-400'}`;
+
+            const totEl = document.getElementById('kpiTotalPnl');
+            totEl.innerText = `${metrics.pureTradingPnl >= 0 ? '+' : ''}$${metrics.pureTradingPnl.toFixed(2)}`;
+            totEl.className = `mono text-2xl font-extrabold mt-2 ${metrics.pureTradingPnl >= 0 ? 'text-emerald-400' : 'text-red-400'}`;
+            document.getElementById('kpiRemainingTarget').innerText = metrics.remainingToPass <= 0 ? "🎉 TARGET HIT!" : `Need $${metrics.remainingToPass.toFixed(2)} more ($${acc.targetDollar} goal)`;
+
+            const disciplineWinsCount = acc.trades.filter(t => t.asset === 'NO TRADE').length;
+            document.getElementById('kpiDisciplineWins').innerText = `${disciplineWinsCount} Days`;
+
+            if (!isLiveAccount) {
+                document.getElementById('ddDayStartBal').innerText = `$${dd.dayStartBalance.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+                document.getElementById('ddHardFloor').innerText = `$${dd.hardBreachFloor.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+
+                document.getElementById('ddDayLostText').innerText = `-$${dd.todayLossAmount.toFixed(2)}`;
+                document.getElementById('ddDayCapText').innerText = `-$${dd.dynamicDailyCap.toFixed(2)}`;
+                document.getElementById('ddDayPctText').innerText = `${dd.dayLossPctUsed.toFixed(1)}%`;
+                document.getElementById('ddDayBufferText').innerText = `$${dd.dayBufferRemaining.toFixed(2)}`;
+                
+                const dayBar = document.getElementById('ddDayBarFill');
+                dayBar.style.width = `${dd.dayLossPctUsed}%`;
+                dayBar.className = dd.dayLossPctUsed >= 80 ? 'h-full bg-red-500' : (dd.dayLossPctUsed >= 50 ? 'h-full bg-amber-500' : 'h-full bg-emerald-500');
+
+                document.getElementById('ddMaxLostText').innerText = `-$${dd.totalMaxLossAmount.toFixed(2)}`;
+                document.getElementById('ddMaxCapText').innerText = `-$${dd.staticMaxCap.toFixed(2)}`;
+                document.getElementById('ddMaxPctText').innerText = `${dd.maxLossPctUsed.toFixed(1)}%`;
+                document.getElementById('ddMaxBufferText').innerText = `$${dd.distanceToHardBreach.toFixed(2)}`;
+                
+                const maxBar = document.getElementById('ddMaxBarFill');
+                maxBar.style.width = `${dd.maxLossPctUsed}%`;
+                maxBar.className = dd.maxLossPctUsed >= 80 ? 'h-full bg-red-500' : (dd.maxLossPctUsed >= 50 ? 'h-full bg-amber-500' : 'h-full bg-emerald-500');
+            }
+
+            renderTradeLedgerTable(acc, selectedDateStr);
+            renderCalendar(acc, selectedDateStr, realTodayStr);
+            renderStatisticalAnalysis(acc);
+            renderPayoutDesk(acc, metrics);
+            renderRoadmapAndGauge(acc, metrics);
+            renderAccountsRegistry();
+        }
+
+        function renderPayoutDesk(acc, metrics) {
+            const eligibleAccounts = getMasterAndLiveAccounts();
+            const selector = document.getElementById('payoutDeskAccountSelector');
+            selector.innerHTML = '';
+
+            if (eligibleAccounts.length === 0) {
+                selector.innerHTML = `<option value="">No Master or Live Account Found</option>`;
+            } else {
+                eligibleAccounts.forEach(m => {
+                    const opt = document.createElement('option');
+                    opt.value = m.id;
+                    const catTag = m.category === 'Personal Live' ? 'LIVE' : 'PROP MASTER';
+                    opt.innerText = `[${catTag}] ${m.name} ($${m.size.toLocaleString()})`;
+                    if (m.id === acc.id) opt.selected = true;
+                    selector.appendChild(opt);
+                });
+            }
+
+            const isLive = acc.category === 'Personal Live';
+            const splitRate = isLive ? 1.00 : (acc.propSplit || 0.80);
+            const maxWithdraw = getMaxWithdrawable(acc);
+            const currentBal = Math.max(0, acc.size + metrics.totalTradingPnl - metrics.totalPayouts);
+
+            const addDepBtn = document.getElementById('pdAddDepositBtn');
+            if (isLive) addDepBtn.classList.remove('hidden');
+            else addDepBtn.classList.add('hidden');
+
+            document.getElementById('pdAvailHeaderLabel').innerText = isLive ? "Max Withdrawable (Full Bal)" : "Available Profit For Payout";
+            document.getElementById('pdAvailableProfit').innerText = `$${maxWithdraw.toFixed(2)}`;
+            document.getElementById('pdBufferLeftNote').innerText = isLive 
+                ? `Capital + Profit Pool: $${currentBal.toFixed(2)}` 
+                : `Safety Cushion Left: $${maxWithdraw.toFixed(2)}`;
+
+            document.getElementById('pdAccountKindBadge').innerText = isLive ? "Personal Live (100% Access)" : "Prop Master (Profit Only)";
+            document.getElementById('pdSplitHeaderLabel').innerText = isLive ? "Broker Take-Home (100%)" : "Prop Take-Home Cut";
+            document.getElementById('pdSplitBadge').innerText = isLive ? "100% Retained" : `${(splitRate * 100).toFixed(0)}% Split`;
+            document.getElementById('pdTakeHomeCut').innerText = `$${(maxWithdraw * splitRate).toFixed(2)}`;
+            document.getElementById('pdTakeHomeSub').innerText = isLive ? "Direct full balance withdrawal" : "Estimated bank transfer";
+
+            document.getElementById('pdLifetimePayouts').innerText = `$${metrics.totalPayouts.toFixed(2)}`;
+            document.getElementById('pdPayoutCountNote').innerText = `${(acc.payouts || []).length} Withdrawals Processed`;
+
+            const totalDeposits = (acc.deposits || []).reduce((s, d) => s + d.amount, 0);
+            document.getElementById('pdLifetimeDeposits').innerText = `$${totalDeposits.toFixed(2)}`;
+            document.getElementById('pdDepositCountNote').innerText = `${(acc.deposits || []).length} Top-ups Added`;
+
+            document.getElementById('pdWeeklyGoalInput').value = acc.weeklyGoal || 150;
+            const splitSelect = document.getElementById('pdSplitSelect');
+            splitSelect.value = (splitRate).toFixed(2);
+            splitSelect.disabled = isLive;
+
+            const pTbody = document.getElementById('payoutHistoryTableBody');
+            pTbody.innerHTML = '';
+            document.getElementById('payoutHistoryCount').innerText = `${(acc.payouts || []).length} Records`;
+            if (!acc.payouts || acc.payouts.length === 0) {
+                pTbody.innerHTML = `<tr><td colspan="5" class="py-5 text-center text-zinc-500">Abhi tak koi withdrawal log nahi kiya gaya hai.</td></tr>`;
+            } else {
+                acc.payouts.forEach(p => {
+                    const tr = document.createElement('tr');
+                    tr.className = 'hover:bg-zinc-900/40 transition';
+                    tr.innerHTML = `
+                        <td class="py-2.5 px-2 mono text-zinc-400">${p.date}</td>
+                        <td class="py-2.5 px-2 mono font-bold text-white">$${p.amount.toFixed(2)}</td>
+                        <td class="py-2.5 px-2 mono font-bold text-emerald-400">+$${p.takeHomeCut.toFixed(2)} (${(p.splitRate * 100).toFixed(0)}%)</td>
+                        <td class="py-2.5 px-2 text-zinc-400 truncate max-w-[110px]">${p.note || '-'}</td>
+                        <td class="py-2.5 px-2 text-right whitespace-nowrap">
+                            <button onclick="openPayoutModal(${p.id})" title="Edit Withdrawal" class="text-zinc-400 hover:text-indigo-400 p-1 transition">✏️</button>
+                            <button onclick="deletePayoutEntry(${p.id})" title="Delete Withdrawal" class="text-zinc-500 hover:text-red-400 p-1 transition">✖</button>
+                        </td>
+                    `;
+                    pTbody.appendChild(tr);
+                });
+            }
+
+            const dTbody = document.getElementById('depositHistoryTableBody');
+            dTbody.innerHTML = '';
+            document.getElementById('depositHistoryCount').innerText = `${(acc.deposits || []).length} Records`;
+            if (!acc.deposits || acc.deposits.length === 0) {
+                dTbody.innerHTML = `<tr><td colspan="4" class="py-5 text-center text-zinc-500">Koi extra deposit / top-up add nahi hua hai.</td></tr>`;
+            } else {
+                acc.deposits.forEach(d => {
+                    const tr = document.createElement('tr');
+                    tr.className = 'hover:bg-zinc-900/40 transition';
+                    tr.innerHTML = `
+                        <td class="py-2.5 px-2 mono text-zinc-400">${d.date}</td>
+                        <td class="py-2.5 px-2 mono font-bold text-blue-400">+$${d.amount.toFixed(2)}</td>
+                        <td class="py-2.5 px-2 text-zinc-300 truncate max-w-[130px]">${d.note || 'Top-Up'}</td>
+                        <td class="py-2.5 px-2 text-right whitespace-nowrap">
+                            <button onclick="openDepositModal(${d.id})" title="Edit Deposit" class="text-zinc-400 hover:text-indigo-400 p-1 transition">✏️</button>
+                            <button onclick="deleteDepositEntry(${d.id})" title="Delete Deposit" class="text-zinc-500 hover:text-red-400 p-1 transition">✖</button>
+                        </td>
+                    `;
+                    dTbody.appendChild(tr);
+                });
+            }
+        }
+
+        function renderRoadmapAndGauge(acc, metrics) {
+            document.getElementById('calcTargetDollar').value = acc.targetDollar;
+            document.getElementById('calcTargetDays').value = acc.targetDays;
+            document.getElementById('calcBasePaceFormula').innerText = `$${metrics.baseDailyGoal.toFixed(2)} / day (Base Pace)`;
+
+            const modeBadge = document.getElementById('calcModeStatusBadge');
+            if (metrics.isDrawdownMode) {
+                modeBadge.innerText = `Drawdown Recovery Active (+$${Math.abs(metrics.pureTradingPnl).toFixed(2)} Buffer)`;
+                modeBadge.className = "text-xs font-bold text-amber-400 mt-0.5 animate-pulse";
+            } else {
+                modeBadge.innerText = "Fixed Mode (Profit Zone)";
+                modeBadge.className = "text-xs font-bold text-emerald-400 mt-0.5";
+            }
+
+            const circumference = 314.159;
+            const progressRatio = acc.targetDollar > 0 ? Math.max(0, Math.min(1, metrics.pureTradingPnl / acc.targetDollar)) : 0;
+            const offset = circumference - (progressRatio * circumference);
+            const pieCircle = document.getElementById('pieProgressCircle');
+            pieCircle.style.strokeDashoffset = offset;
+            
+            if (metrics.pureTradingPnl < 0) {
+                pieCircle.classList.remove('text-emerald-400');
+                pieCircle.classList.add('text-red-500');
+            } else {
+                pieCircle.classList.remove('text-red-500');
+                pieCircle.classList.add('text-emerald-400');
+            }
+
+            document.getElementById('piePercentText').innerText = `${(progressRatio * 100).toFixed(1)}%`;
+            document.getElementById('pieNetVal').innerText = `${metrics.pureTradingPnl >= 0 ? '+' : ''}$${metrics.pureTradingPnl.toFixed(2)}`;
+            document.getElementById('pieTargetVal').innerText = `$${acc.targetDollar.toFixed(2)}`;
+
+            const effDailyEl = document.getElementById('calcEffectiveDailyGoal');
+            effDailyEl.innerText = `$${metrics.effectiveDailyGoal.toFixed(2)} / day`;
+            effDailyEl.className = `mono text-2xl font-extrabold mt-2 ${metrics.isDrawdownMode ? 'text-amber-400' : 'text-indigo-400'}`;
+
+            document.getElementById('calcEffectiveNote').innerText = metrics.isDrawdownMode ? `Includes loss spread across ${acc.targetDays} days` : 'Standard fixed daily pace';
+            document.getElementById('calcRemainingGap').innerText = `$${metrics.remainingToPass.toFixed(2)}`;
+            document.getElementById('calcCurrentPnlNote').innerText = `Current Net PnL: ${metrics.pureTradingPnl >= 0 ? '+' : ''}$${metrics.pureTradingPnl.toFixed(2)}`;
+
+            const completedCount = (acc.checkedDays || []).filter(c => c).length;
+            document.getElementById('calcCompletedDaysCount').innerText = `${completedCount} / ${acc.targetDays} Days`;
+            document.getElementById('calcCompletedNote').innerText = metrics.pureTradingPnl <= 0 ? 'Account in drawdown (0 ticks allowed)' : `${acc.targetDays - completedCount} days remaining`;
+
+            const rList = document.getElementById('roadmapList');
+            rList.innerHTML = '';
+            for (let i = 0; i < acc.targetDays; i++) {
+                const done = acc.checkedDays[i];
+                const milestone = (i + 1) * metrics.baseDailyGoal;
+                const div = document.createElement('div');
+                div.onclick = (e) => {
+                    if (e.target.tagName !== 'INPUT') toggleRoadmapDay(i);
+                };
+                div.className = `p-4 rounded-xl border flex items-center justify-between cursor-pointer transition ${done ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-300' : 'bg-zinc-900/80 border-zinc-800 hover:border-zinc-700'}`;
+                div.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <input type="checkbox" ${done ? 'checked' : ''} onchange="toggleRoadmapDay(${i})" class="w-4 h-4 accent-emerald-500 rounded cursor-pointer">
+                        <div>
+                            <div class="text-xs font-bold ${done ? 'text-emerald-400 flex items-center gap-1.5' : 'text-white'}">
+                                <span>Day ${i + 1} Target</span>
+                                ${done ? '<span class="text-[10px] px-1.5 py-0.2 rounded bg-emerald-500/20 font-mono">GOAL HIT ✓</span>' : ''}
+                            </div>
+                            <div class="text-[11px] font-mono mt-0.5 ${done ? 'text-emerald-300/70' : (metrics.isDrawdownMode ? 'text-amber-400' : 'text-zinc-400')}">
+                                Target: +$${(done ? metrics.baseDailyGoal : metrics.effectiveDailyGoal).toFixed(2)}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-[10px] uppercase text-zinc-500 font-semibold">Milestone</div>
+                        <div class="mono text-xs font-bold ${done ? 'text-emerald-400' : 'text-indigo-400'}">
+                            $${milestone.toFixed(0)}
+                        </div>
+                    </div>
+                `;
+                rList.appendChild(div);
+            }
+        }
+
+        // --- ORGANIZED 3-SECTION WORKSPACE RENDERING ---
+        function renderAccountCardHtml(a) {
+            const aTradingPnl = a.trades.reduce((s, t) => s + t.pnl, 0);
+            const aPayouts = (a.payouts || []).reduce((s, p) => s + p.amount, 0);
+            const currentBal = Math.max(0, a.size + aTradingPnl - aPayouts);
+            const isSelected = a.id === state.activeAccountId;
+            const status = a.status || 'active';
+
+            const badgeColor = a.category === 'Personal Live' 
+                ? 'bg-amber-500/15 text-amber-400 border-amber-500/30' 
+                : 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30';
+
+            let statusTag = '';
+            if (status === 'passed') {
+                statusTag = `<span class="text-[9px] font-mono uppercase px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold">🏆 PASSED</span>`;
+            } else if (status === 'failed') {
+                statusTag = `<span class="text-[9px] font-mono uppercase px-1.5 py-0.5 rounded bg-red-500/20 text-red-400 border border-red-500/30 font-bold">💀 BLOWN</span>`;
+            }
+
+            let quickActions = '';
+            if (status === 'active') {
+                quickActions = `
+                    <button onclick="setAccountStatus('${a.id}', 'passed', event)" title="Move to Passed" class="text-[10px] px-2 py-1 rounded bg-emerald-500/10 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/20 font-bold transition">🏆 Pass</button>
+                    <button onclick="setAccountStatus('${a.id}', 'failed', event)" title="Move to Blown/Failed" class="text-[10px] px-2 py-1 rounded bg-red-500/10 hover:bg-red-500/25 text-red-400 border border-red-500/20 font-bold transition">💀 Blown</button>
+                `;
+            } else {
+                quickActions = `
+                    <button onclick="setAccountStatus('${a.id}', 'active', event)" title="Restore to Active" class="text-[10px] px-2 py-1 rounded bg-indigo-500/10 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/20 font-bold transition">↩ Restore Active</button>
+                `;
+            }
+
+            const card = document.createElement('div');
+            card.onclick = () => selectAccount(a.id);
+            card.className = `glass-card p-5 rounded-2xl cursor-pointer transition relative flex flex-col justify-between ${isSelected ? 'ring-2 ring-indigo-500 bg-indigo-950/20' : 'hover:border-indigo-500/40'} ${status === 'failed' ? 'opacity-75' : ''}`;
+            card.innerHTML = `
+                <div>
+                    <div class="flex justify-between items-start gap-2">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="text-[10px] font-mono uppercase px-2 py-0.5 rounded border ${badgeColor}">${a.category || 'Prop Firm'}</span>
+                            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-zinc-800 text-zinc-300">${a.subType || 'Funded Master'}</span>
+                            ${statusTag}
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button onclick="openEditModal('${a.id}', event)" title="Edit Account" class="text-zinc-400 hover:text-indigo-400 p-1.5 rounded-lg hover:bg-zinc-800 transition text-xs">✏️</button>
+                            <button onclick="deleteAccount('${a.id}', event)" title="Delete Account" class="text-zinc-400 hover:text-red-400 p-1.5 rounded-lg hover:bg-zinc-800 transition text-xs">🗑️</button>
+                        </div>
+                    </div>
+                    <h4 class="text-base font-extrabold text-white mt-2.5">${a.name}</h4>
+                    <div class="text-[11px] text-zinc-400 mt-0.5">Capital: <span class="mono text-zinc-200 font-bold">$${a.size.toLocaleString()}</span> • Pref Lot: <span class="mono text-zinc-200 font-bold">${a.preferredLot || 0.10}</span></div>
+                </div>
+
+                <div class="mt-4 pt-3 border-t border-zinc-800/80 space-y-3">
+                    <div class="flex justify-between items-baseline">
+                        <div>
+                            <div class="text-[10px] uppercase text-zinc-500">Live Balance</div>
+                            <div class="mono text-lg font-extrabold text-white">$${currentBal.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</div>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-[10px] uppercase text-zinc-500">Trading Net PnL</div>
+                            <div class="mono text-sm font-bold ${aTradingPnl >= 0 ? 'text-emerald-400' : 'text-red-400'}">${aTradingPnl >= 0 ? '+' : ''}$${aTradingPnl.toFixed(2)}</div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-end gap-1.5 pt-2 border-t border-zinc-800/50">
+                        ${quickActions}
+                    </div>
+                </div>
+            `;
+            return card;
+        }
+
+        function renderAccountsRegistry() {
+            const activeGrid = document.getElementById('accountsGridActive');
+            const passedGrid = document.getElementById('accountsGridPassed');
+            const failedGrid = document.getElementById('accountsGridFailed');
+
+            activeGrid.innerHTML = '';
+            passedGrid.innerHTML = '';
+            failedGrid.innerHTML = '';
+
+            let activeCount = 0, passedCount = 0, failedCount = 0;
+
+            state.accounts.forEach(a => {
+                const status = evaluateAccountStatus(a);
+                const cardEl = renderAccountCardHtml(a);
+
+                if (status === 'passed') {
+                    passedGrid.appendChild(cardEl);
+                    passedCount++;
+                } else if (status === 'failed') {
+                    failedGrid.appendChild(cardEl);
+                    failedCount++;
+                } else {
+                    activeGrid.appendChild(cardEl);
+                    activeCount++;
+                }
+            });
+
+            document.getElementById('countActiveAcc').innerText = `${activeCount} Accounts`;
+            document.getElementById('countPassedAcc').innerText = `${passedCount} Accounts`;
+            document.getElementById('countFailedAcc').innerText = `${failedCount} Accounts`;
+
+            if (activeCount === 0) activeGrid.innerHTML = `<div class="col-span-full text-xs text-zinc-500 py-4">No active or live accounts.</div>`;
+            if (passedCount === 0) passedGrid.innerHTML = `<div class="col-span-full text-xs text-zinc-500 py-4">No passed evaluations archived yet.</div>`;
+            if (failedCount === 0) failedGrid.innerHTML = `<div class="col-span-full text-xs text-zinc-500 py-4">No failed or blown accounts. Keep it clean!</div>`;
+        }
+
+        // --- MONTH SLIDER & CSV EXPORT ENGINE ---
+        function changeCalMonth(offset) {
+            calCurrentMonth += offset;
+            if (calCurrentMonth < 0) {
+                calCurrentMonth = 11;
+                calCurrentYear--;
+            } else if (calCurrentMonth > 11) {
+                calCurrentMonth = 0;
+                calCurrentYear++;
+            }
+            renderAll();
+            lucide.createIcons();
+        }
+
+        function resetCalToCurrentMonth() {
+            const serverNow = getTradingServerDayObj();
+            calCurrentYear = serverNow.getFullYear();
+            calCurrentMonth = serverNow.getMonth();
+            document.getElementById('tDate').value = getRealTodayIso();
+            renderAll();
+            lucide.createIcons();
+        }
+
+        function exportMonthlyCsv() {
+            const acc = getActiveAccount();
+            const y = calCurrentYear;
+            const m = calCurrentMonth + 1;
+            const monthPrefix = `${y}-${String(m).padStart(2, '0')}`;
+            const monthName = new Date(y, calCurrentMonth, 1).toLocaleString('default', { month: 'long' });
+
+            const monthlyTrades = acc.trades.filter(t => t.date.startsWith(monthPrefix));
+            if (monthlyTrades.length === 0) {
+                return alert(`No trades found for ${monthName} ${y} to export!`);
+            }
+
+            const headers = ["Date", "Account", "Pair", "Direction", "Session", "Lots", "Net PnL ($)", "Tag", "Note"];
+            const rows = monthlyTrades.map(t => {
+                return [
+                    `"${t.date}"`,
+                    `"${acc.name.replace(/"/g, '""')}"`,
+                    `"${t.asset}"`,
+                    `"${t.dir}"`,
+                    `"${(t.session || '').replace(/"/g, '""')}"`,
+                    t.lots || 0,
+                    t.pnl.toFixed(2),
+                    `"${(t.tag || '').replace(/"/g, '""')}"`,
+                    `"${(t.note || '').replace(/"/g, '""')}"`
+                ].join(",");
+            });
+
+            const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows].join("\n");
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `Trades_Report_${y}_${String(m).padStart(2, '0')}_${acc.name.replace(/\s+/g, '_')}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        function renderCalendar(acc, selectedDateStr, realTodayStr) {
+            const cal = document.getElementById('calendarGrid');
+            cal.innerHTML = '';
+            const pnlMap = {};
+            acc.trades.forEach(t => { pnlMap[t.date] = (pnlMap[t.date] || 0) + t.pnl; });
+
+            const y = calCurrentYear;
+            const m = calCurrentMonth + 1;
+
+            const firstDay = new Date(y, calCurrentMonth, 1).getDay();
+            const daysInMonth = new Date(y, m, 0).getDate();
+            const monthName = new Date(y, calCurrentMonth, 1).toLocaleString('default', { month: 'long' });
+            
+            document.getElementById('calHeader').innerHTML = `
+                <i data-lucide="calendar" class="w-4 h-4 text-indigo-400"></i>
+                <span>${monthName} ${y} Discipline Map</span>
+            `;
+
+            const monthPrefix = `${y}-${String(m).padStart(2, '0')}`;
+            const monthTrades = acc.trades.filter(t => t.date.startsWith(monthPrefix));
+            const monthNetPnl = monthTrades.reduce((s, t) => s + t.pnl, 0);
+            const realMonthTrades = monthTrades.filter(t => t.asset !== 'NO TRADE');
+            const monthWins = realMonthTrades.filter(t => t.pnl > 0).length;
+            const monthWr = realMonthTrades.length ? Math.round((monthWins / realMonthTrades.length) * 100) : 0;
+
+            const statsBadge = document.getElementById('calMonthStatsBadge');
+            const pnlColorClass = monthNetPnl >= 0 ? 'text-emerald-400 font-bold' : 'text-red-400 font-bold';
+            statsBadge.innerHTML = `<span class="${pnlColorClass}">${monthNetPnl >= 0 ? '+' : ''}$${monthNetPnl.toFixed(2)}</span> • <span class="text-zinc-300 font-bold">${monthWr}% WR</span> <span class="text-zinc-500">(${realMonthTrades.length} trades)</span>`;
+
+            ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].forEach(d => {
+                cal.innerHTML += `<div class="text-center text-[10px] font-bold uppercase text-zinc-500 pb-1">${d}</div>`;
+            });
+
+            for (let i = 0; i < firstDay; i++) cal.innerHTML += `<div></div>`;
+
+            for (let d = 1; d <= daysInMonth; d++) {
+                const iso = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+                const val = pnlMap[iso];
+                const isSelected = iso === selectedDateStr;
+                const isRealToday = iso === realTodayStr;
+                const hasDisciplineWin = acc.trades.some(t => t.date === iso && t.asset === 'NO TRADE');
+                
+                let bg = "bg-zinc-950/60 border-indigo-500/15 text-zinc-400";
+                if (hasDisciplineWin) bg = "bg-emerald-500/15 border-emerald-500/40 text-emerald-300 font-bold";
+                else if (val > 0) bg = "bg-emerald-500/15 border-emerald-500/40 text-emerald-300 font-bold";
+                else if (val < 0) bg = "bg-red-500/15 border-red-500/40 text-red-300 font-bold";
+
+                const todayGlowClass = isRealToday ? 'ring-2 ring-indigo-500 shadow-md shadow-indigo-500/20' : '';
+                const selectedClass = isSelected && !isRealToday ? 'ring-1 ring-white/60' : '';
+
+                const cell = document.createElement('div');
+                cell.onclick = () => { 
+                    document.getElementById('tDate').value = iso; 
+                    renderAll(); 
+                };
+                cell.className = `h-14 rounded-xl border p-1.5 flex flex-col justify-between cursor-pointer transition hover:border-indigo-400/50 relative ${bg} ${todayGlowClass} ${selectedClass}`;
+                cell.innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <span class="text-[10px] mono font-bold ${isRealToday ? 'text-indigo-400' : ''}">${d}</span>
+                        ${isRealToday ? '<span class="text-[8px] font-mono px-1 py-0.2 rounded bg-indigo-500 text-white font-extrabold tracking-wider leading-none">TODAY</span>' : ''}
+                    </div>
+                    <span class="mono text-[10px] text-right truncate">${hasDisciplineWin ? '🛡️ $0 WIN' : (val !== undefined ? (val >= 0 ? '+$' : '-$') + Math.abs(val).toFixed(0) : '')}</span>
+                `;
+                cal.appendChild(cell);
+            }
+        }
+
+        function exportBackup() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(state));
+            const a = document.createElement('a');
+            a.href = dataStr;
+            a.download = `Master_Terminal_Backup_${getRealTodayIso()}.json`;
+            a.click();
+        }
+
+        function importBackup(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = e => {
+                try {
+                    state = JSON.parse(e.target.result);
+                    saveState();
+                    syncLoggerWithAccount();
+                    renderAll();
+                    alert("Backup restored successfully!");
+                } catch (err) { alert("Invalid backup file."); }
+            };
+            reader.readAsText(file);
+        }
+    </script>
+</body>
+</html>
